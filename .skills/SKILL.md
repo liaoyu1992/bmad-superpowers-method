@@ -119,11 +119,12 @@ AI 不是流水线，是**工具箱**。/boss 按任务类型自动选组合，�
 
 | MCP 工具 | 使用场景 | 调用技能 |
 |----------|----------|----------|
+| **anydoc** | **25+ 格式文档转 Markdown（PDF/Word/PPT/Excel/HTML），阶段零首选工具** | **convert-documents** |
 | codegraph | 跨模块依赖分析、调用链追踪、"改A炸B"风险检查 | backend, frontend, review, troubleshoot |
 | upgrade-mcp | 依赖版本扫描、过时依赖检查、升级建议、历史会话缺陷扫描 | research |
 | firecrawl / anysearch | 抓取官方文档、技术博客 | research |
 | context7 | 查询第三方库最新文档和 API | architect, research |
 | playwright | E2E 测试自动化、页面问题复现、console 日志抓取 | test, troubleshoot |
-| markitdown | 25+ 格式文档转 Markdown | convert-documents |
+| markitdown | 25+ 格式文档转 Markdown（anydoc 降级方案） | convert-documents |
 
 > **注意**：MCP 工具需要 IDE 已安装对应插件才能调用。如未安装，技能仍可正常运行，仅缺少增强能力。

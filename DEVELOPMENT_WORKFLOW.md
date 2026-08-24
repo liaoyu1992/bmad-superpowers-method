@@ -186,9 +186,13 @@ project-root/
 ### 3.1 通用前置条件
 
 1. **Node.js 18+** 已安装（运行 `node -v` 确认）
-2. **已有需求文档**（支持 `.md` / `.doc` / `.docx` / `.pdf` / `.txt`，**可多文档多格式混合**）
+2. **已有需求文档**（支持 `.md` / `.doc` / `.docx` / `.pdf` / `.txt` / `.ppt` / `.xlsx`，**可多文档多格式混合**）
 3. **AI 编码 IDE** 已安装（CatPaw / Claude Code / Cursor / Codex / Windsurf / GitHub Copilot 等任选其一）
-4. **（推荐）pandoc 已安装**（用于自动转换 Word/PDF，下载地址：https://pandoc.org/installing.html）
+4. **（推荐）anydoc 已安装**（用于自动转换 Word/PDF/PPT/Excel 等 25+ 格式转 Markdown）
+   ```bash
+   npx skills add firecrawl/anydoc
+   ```
+5. **（可选）pandoc 已安装**（anydoc 不可用时的降级方案，下载地址：https://pandoc.org/installing.html）
 
 ### 3.2 安装 BMAD Method（可选，推荐）
 
@@ -298,21 +302,34 @@ flowchart TD
 
 将 `docs/input/` 下的所有非 Markdown 需求文档自动转换为 Markdown，**无需人工干预**。
 
-### 5.2 自动转换逻辑
+### 5.2 前置：安装 anydoc
+
+```bash
+# 安装 anydoc（优先推荐，支持 25+ 格式转 Markdown）
+npx skills add firecrawl/anydoc
+```
+
+> anydoc 是基于 firecrawl 的文档转换 MCP 工具，支持 PDF/Word/PPT/Excel/HTML 等 25+ 格式转 Markdown，效果优于 pandoc 和 markitdown。
+
+### 5.3 自动转换逻辑
 
 ```
 扫描 docs/input/ 目录下所有文件：
   ├── .md 文件 → 直接使用，跳过转换
-  ├── .doc / .docx 文件 → 使用 pandoc 转换为 .md
-  ├── .pdf 文件 → 使用 pymupdf 或 pandoc 转换为 .md
+  ├── .doc / .docx 文件 → 优先使用 anydoc 转换，降级到 pandoc
+  ├── .pdf 文件 → 优先使用 anydoc 转换，降级到 pymupdf / pandoc
+  ├── .ppt / .pptx 文件 → 优先使用 anydoc 转换，降级到 markitdown
+  ├── .xls / .xlsx 文件 → 优先使用 anydoc 转换，降级到 markitdown
   ├── .txt 文件 → 复制为 .md
-  └── 其他格式 → 记录到警告清单
+  └── 其他格式 → 优先使用 anydoc，降级到 markitdown
+
+工具优先级：anydoc（首选） → pandoc（降级1） → mammoth/markitdown/pymupdf（降级2） → AI 直接读取（兜底）
 
 转换结果存入 docs/input/converted/ 目录
 如果包含图片，提取到 docs/input/converted/media/
 ```
 
-### 5.3 流水线提示词
+### 5.4 流水线提示词
 
 ```
 流水线阶段 0：自动转换需求文档
@@ -320,8 +337,11 @@ flowchart TD
 请执行以下操作：
 1. 扫描 docs/input/ 目录下所有文件（不含 converted/ 子目录）
 2. 对每个非 .md 文件，自动转换为 Markdown：
-   - .doc/.docx → 使用 pandoc 转换（如 pandoc 可用）
-   - .pdf → 使用 pymupdf 或 pandoc 转换
+   - 优先使用 anydoc（如已安装）转换所有格式
+   - .doc/.docx → anydoc 或 pandoc 转换
+   - .pdf → anydoc 或 pymupdf / pandoc 转换
+   - .ppt/.pptx → anydoc 或 markitdown 转换
+   - .xls/.xlsx → anydoc 或 markitdown 转换
    - .txt → 直接复制为 .md
 3. 转换结果存入 docs/input/converted/ 目录，保持原文件名但扩展名改为 .md
 4. 如文档包含图片，提取到 docs/input/converted/media/
@@ -329,13 +349,14 @@ flowchart TD
    - 原始文件名 → 转换后文件名
    - 格式 → 格式
    - 是否包含图片 → 图片数量
+   - 使用的工具（anydoc / pandoc / markitdown / 其他）
    - 转换状态（成功/失败/跳过）
-6. 如 pandoc 未安装，提示安装命令但继续尝试其他方式
+6. 如 anydoc 未安装，提示安装命令（npx skills add firecrawl/anydoc）但继续尝试 pandoc/markitdown
 
 完成后自动进入阶段一。
 ```
 
-### 5.4 转换后验证
+### 5.5 转换后验证
 
 转换完成后，自动检查：
 - 转换后的 `.md` 文件是否非空
@@ -987,9 +1008,13 @@ docs/learning/LEARNING.md（索引表）
 
 ## 12. 多 IDE 适配指南
 
+> **核心差异**：各 IDE 对 `.skills/` 目录的自动发现能力不同。CatPaw 原生支持自动扫描 `.skills/`；其他 IDE 需要通过入口文件引导或手动同步。
+
 ### 12.1 CatPaw（推荐）
 
 **配置方式**：开箱即用。支持 `.cursor/rules/*.mdc` + `CLAUDE.md` + `AGENTS.md` 多格式混合加载。
+
+**技能发现**：✅ **原生支持**。CatPaw 自动扫描 `.skills/` 和 `.agents/skills/` 两个目录，通过 `SKILL.md` 的 `description` 字段匹配用户意图，自动触发对应技能。
 
 **角色切换**：
 ```
@@ -1001,6 +1026,12 @@ docs/learning/LEARNING.md（索引表）
 
 **配置方式**：安装器自动生成 `.claude/` 和 `CLAUDE.md`。
 
+**技能发现**：⚠️ **不自动扫描 `.skills/`**。Claude Code 只扫描 `.claude/skills/` 目录。需要以下方式之一适配：
+
+1. **入口文件引导**（推荐）：`CLAUDE.md` 中已配置启动检查清单，引导 AI 读取 `.skills/SKILL.md`（主调度器），再由主调度器按需加载子技能
+2. **手动复制**：将 `.skills/` 复制到 `.claude/skills/`（或创建符号链接）
+3. **skills CLI 同步**：运行 `npx skills experimental_sync` 将技能同步到 `.claude/skills/`
+
 **角色切换**：
 ```
 Start Developer session
@@ -1009,30 +1040,78 @@ Start Quality Architect session
 
 ### 12.3 Cursor
 
-将 `.claude/roles/*.md` 转为 `.cursor/rules/*.mdc`，角色切换：
+**配置方式**：将 `.claude/roles/*.md` 转为 `.cursor/rules/*.mdc`。
+
+**技能发现**：⚠️ **不扫描 `.skills/`**。Cursor 只读 `.cursor/rules/*.mdc` 规则文件。适配方式：
+
+1. **入口文件引导**：在 `.cursor/rules/instructions.mdc` 中引用 `.skills/SKILL.md`，引导 AI 读取技能指令
+2. **手动同步**：将 `.skills/` 下的 `SKILL.md` 内容转为 `.cursor/rules/` 下的 `.mdc` 文件
+
+**角色切换**：
 ```
 @rules/developer.mdc 流水线执行阶段 4
 ```
 
 ### 12.4 Codex / 通用 Agent
 
-创建 `AGENTS.md` 入口文件，角色切换：
+**配置方式**：创建 `AGENTS.md` 入口文件。
+
+**技能发现**：⚠️ **部分支持**。Codex 扫描 `.codex/skills/` 目录，不自动扫描 `.skills/`。适配方式：
+
+1. **入口文件引导**（推荐）：`AGENTS.md` 引导 AI 读取 `.skills/SKILL.md`，再按需加载子技能
+2. **skills CLI 同步**：运行 `npx skills experimental_sync` 将技能同步到 `.codex/skills/`
+
+**角色切换**：
 ```
 以 Developer 角色执行：流水线执行阶段 4
 ```
 
-### 12.5 适配总结
+### 12.5 Windsurf
 
-| IDE | 配置文件 | 角色切换方式 | Spec 文档位置 |
-|-----|----------|-------------|---------------|
-| **CatPaw** | `.cursor/rules/*.mdc` + `CLAUDE.md` + `AGENTS.md` | `以 [Role] 角色执行：...` | `docs/` |
-| Claude Code | `.claude/` + `CLAUDE.md` | `Start [Role] session` | `docs/` |
-| Cursor | `.cursor/rules/*.mdc` | `@rules/xxx.mdc` | `docs/` |
-| Codex | `AGENTS.md` | `以 [Role] 角色执行：...` | `docs/` |
-| Windsurf | `.windsurfrules` | 对话中指定 | `docs/` |
-| GitHub Copilot | `.github/copilot-instructions.md` | 对话中指定 | `docs/` |
+**配置方式**：创建 `.windsurfrules` 文件。
 
-> **关键**：无论使用哪个 IDE，所有 Spec、设计、计划、报告、经验都在 `docs/` 下。切换 IDE 只需重新生成 IDE 配置，`docs/` 不动。
+**技能发现**：❌ **不扫描 `.skills/`**。只能通过 `.windsurfrules` 入口文件引导 AI 读取 `.skills/SKILL.md`。
+
+### 12.6 GitHub Copilot
+
+**配置方式**：创建 `.github/copilot-instructions.md` 文件。
+
+**技能发现**：❌ **不扫描 `.skills/`**。只能通过入口文件引导。
+
+### 12.7 适配总结
+
+| IDE | 配置文件 | 角色切换方式 | 自动扫描 `.skills/` | Spec 文档位置 |
+|-----|----------|-------------|---------------------|---------------|
+| **CatPaw** | `.cursor/rules/*.mdc` + `CLAUDE.md` + `AGENTS.md` | `以 [Role] 角色执行：...` | ✅ 原生支持 | `docs/` |
+| Claude Code | `.claude/` + `CLAUDE.md` | `Start [Role] session` | ❌ 需入口引导或同步到 `.claude/skills/` | `docs/` |
+| Cursor | `.cursor/rules/*.mdc` | `@rules/xxx.mdc` | ❌ 需入口引导或转为 `.mdc` | `docs/` |
+| Codex | `AGENTS.md` | `以 [Role] 角色执行：...` | ⚠️ 需入口引导或同步到 `.codex/skills/` | `docs/` |
+| Windsurf | `.windsurfrules` | 对话中指定 | ❌ 需入口引导 | `docs/` |
+| GitHub Copilot | `.github/copilot-instructions.md` | 对话中指定 | ❌ 需入口引导 | `docs/` |
+
+### 12.8 跨 IDE 技能同步
+
+如果需要在非 CatPaw 的 IDE 中自动发现 `.skills/` 下的技能，可以使用 skills CLI 的同步功能：
+
+```bash
+# 将 .skills/ 同步到所有已安装 IDE 的技能目录
+npx skills experimental_sync
+
+# 同步到指定 IDE
+npx skills experimental_sync -a claude-code
+npx skills experimental_sync -a codex
+npx skills experimental_sync -a cursor
+```
+
+> **注意**：`experimental_sync` 是实验性功能，可能会随版本更新变化。也可以手动创建符号链接：
+> ```bash
+> # Linux/Mac
+> ln -s ../../.skills .claude/skills
+> # Windows (开发者模式)
+> mklink /D .claude\skills ..\.skills
+> ```
+
+> **关键**：无论使用哪个 IDE，所有 Spec、设计、计划、报告、经验都在 `docs/` 下。切换 IDE 只需重新生成 IDE 配置，`docs/` 不动。技能（`.skills/`）也随项目走，但各 IDE 的自动发现能力不同，见上表。
 
 ---
 
@@ -1047,6 +1126,9 @@ chmod +x init-project.sh && ./init-project.sh  # Mac/Linux
 
 # 手动创建目录
 mkdir -p docs/input/converted docs/specs docs/design/prototypes docs/design/screenshots docs/plans docs/reports docs/learning/entries
+
+# 安装 anydoc（文档转换 MCP 工具，支持 25+ 格式转 Markdown）
+npx skills add firecrawl/anydoc
 
 # 安装 BMAD
 git clone https://github.com/bmad-code-org/BMAD-METHOD.git .bmad-temp
@@ -1083,22 +1165,38 @@ npm run test:e2e            # 端到端测试
 ### 13.4 文档转换命令（备用，阶段零自动执行）
 
 ```bash
+# 首选：使用 anydoc（支持 25+ 格式）
+# 安装 anydoc
+npx skills add firecrawl/anydoc
+# 转换 Word/PDF/PPT/Excel 等格式
+# anydoc 会被阶段零自动调用
+
+# 降级方案1：pandoc
 # Word → Markdown
 pandoc your-prd.docx -o docs/input/converted/prd.md --extract-media=docs/input/converted/media/
 
 # PDF → Markdown
 pandoc your-prd.pdf -o docs/input/converted/prd.md
 
-# 或使用 Python
+# 降级方案2：Python pymupdf（PDF）
 pip install pymupdf
 python -c "import fitz; doc = fitz.open('your-prd.pdf'); print(''.join(page.get_text() for page in doc))" > docs/input/converted/prd.md
+
+# 降级方案3：markitdown（PPT/Excel 等 25+ 格式）
+npx markitdown your-prd.pptx > docs/input/converted/prd.md
 ```
 
 ---
 
 ## 14. 技能体系
 
-> 项目级自定义技能存放在 `.skills/` 目录，随项目走，可复制到任意项目。技能被 CatPaw / Codex 自动发现并按需加载。
+> 项目级自定义技能存放在 `.skills/` 目录，随项目走，可复制到任意项目。
+>
+> **跨 IDE 兼容性**：技能采用统一的 `SKILL.md` 格式（YAML frontmatter + Markdown 指令），但各 IDE 的自动发现能力不同：
+> - **CatPaw**：✅ 原生自动扫描 `.skills/` 和 `.agents/skills/`，按 `description` 关键词自动触发
+> - **Claude Code / Codex / Cursor / 其他**：⚠️ 需通过入口文件（`CLAUDE.md` / `AGENTS.md`）引导读取，或用 `npx skills experimental_sync` 同步到对应 IDE 的技能目录
+>
+> 详见 [§12 多 IDE 适配指南](#12-多-ide-适配指南)。
 
 ### 14.1 技能架构
 
@@ -1202,7 +1300,9 @@ metadata:
 - `description` 字段决定技能何时被触发，必须清晰描述触发场景
 - 正文控制在 500 行以内，超出的内容拆到 `references/`
 - 不创建 README.md、CHANGELOG.md 等辅助文档
-- 不绑定特定 IDE，所有 IDE 通过 `SKILL.md` 统一识别
+- 采用统一的 `SKILL.md` 格式，不绑定特定 IDE
+
+> **跨 IDE 注意**：所有 IDE 都能识别 `SKILL.md` 格式，但自动发现能力不同。CatPaw 原生扫描 `.skills/`；其他 IDE 需通过入口文件引导或 `npx skills experimental_sync` 同步。详见 [§12](#12-多-ide-适配指南)。
 
 ---
 
@@ -1248,8 +1348,8 @@ metadata:
 | 需求多了（Spec 有原文没提及的功能） | AI 擅自发挥 | 防线 B 校验报告会标记 ⚠️；Gate 1 审批时拦截 |
 | 需求少了（原文有但 Spec 没覆盖） | AI 遗漏 | 防线 B 校验报告会标记 ❌；Gate 1 审批时拦截 |
 | 不同平台需求串台 | 混合 PRD 未正确拆分 | 防线 C 交叉审问会检查平台归属 |
-| Word 文档无法被 AI 读取 | 格式不支持 | 阶段零自动用 pandoc 转换 |
-| 转换后 Markdown 缺失图片 | pandoc 未提取媒体 | 加 `--extract-media` 参数 |
+| Word/PDF 文档无法被 AI 读取 | 格式不支持 | 阶段零自动用 anydoc 转换（降级到 pandoc） |
+| 转换后 Markdown 缺失图片 | anydoc/pandoc 未提取媒体 | 加 `--extract-media` 参数（pandoc）或检查 anydoc 配置 |
 | AI 生成的 Spec 包含"待定" | 提示词约束不够强 | 重新发送，强调禁止占位符 |
 | 代码偏离 Spec | AI 自行添加功能 | YAGNI 原则 + 质量门禁 + 阶段五对齐检查 |
 | 测试失败但代码"看起来"正确 | 测试与 AC 不一致 | 检查测试是否对应 requirements.md 中的 AC |
@@ -1265,7 +1365,8 @@ metadata:
 
 - [BMAD Method](https://github.com/bmad-code-org/BMAD-METHOD) — 文档驱动开发方法论
 - [@agilite-2025/superpowers](https://www.npmjs.com/package/@agilite-2025/superpowers) — Superpowers 增强包
-- [Pandoc](https://pandoc.org/) — 通用文档转换工具
+- [anydoc](https://github.com/firecrawl/anydoc) — 25+ 格式文档转 Markdown MCP 工具
+- [Pandoc](https://pandoc.org/) — 通用文档转换工具（anydoc 降级方案）
 
 ---
 

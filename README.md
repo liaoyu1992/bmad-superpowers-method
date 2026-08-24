@@ -200,12 +200,13 @@ AI 将自动执行：文档转换 → 需求规格化 → 多平台拆分 → �
 
 | MCP 工具 | 使用场景 | 调用技能 |
 |----------|----------|----------|
+| **anydoc** | **25+ 格式文档转 Markdown（阶段零首选）** | **convert-documents** |
 | codegraph | 跨模块依赖分析、调用链追踪 | backend, frontend, review, troubleshoot |
 | upgrade-mcp | 依赖版本扫描、升级建议 | research |
 | firecrawl / anysearch | 抓取官方文档 | research |
 | context7 | 查询第三方库最新 API | architect, research |
 | playwright | E2E 测试、页面问题复现 | test, troubleshoot |
-| markitdown | 25+ 格式文档转 Markdown | convert-documents |
+| markitdown | 25+ 格式文档转 Markdown（anydoc 降级方案） | convert-documents |
 
 > MCP 工具需要 IDE 已安装对应插件。如未安装，技能仍可正常运行，仅缺少增强能力。
 
@@ -308,10 +309,11 @@ bmad-superpowers-method/
 | 工具 | 用途 | 安装 |
 |------|------|------|
 | AI IDE | CatPaw / Claude Code / Codex 等 | 按需选择 |
-| Pandoc（可选） | Word/PDF 转 Markdown | [pandoc.org](https://pandoc.org/) |
+| **anydoc**（推荐） | 25+ 格式文档转 Markdown | `npx skills add firecrawl/anydoc` |
+| Pandoc（可选） | anydoc 降级方案 | [pandoc.org](https://pandoc.org/) |
 | Node.js（可选） | Superpowers 增强包 | [nodejs.org](https://nodejs.org/) |
 
-> 阶段零的文档转换优先使用 MCP 工具 `markitdown`，如未安装则回退到 `pandoc` 或 Python `pymupdf`。
+> 阶段零的文档转换优先使用 MCP 工具 `anydoc`，如未安装则回退到 `pandoc` → `markitdown` → Python `pymupdf`。
 
 ---
 
@@ -332,9 +334,10 @@ bmad-superpowers-method/
 
 ## 🔗 参考链接
 
+- [anydoc](https://github.com/firecrawl/anydoc) — 25+ 格式文档转 Markdown MCP 工具
 - [BMAD Method](https://github.com/bmad-code-org/BMAD-METHOD) — 文档驱动开发方法论
 - [@agilite-2025/superpowers](https://www.npmjs.com/package/@agilite-2025/superpowers) — Superpowers 增强包
-- [Pandoc](https://pandoc.org/) — 通用文档转换工具
+- [Pandoc](https://pandoc.org/) — 通用文档转换工具（anydoc 降级方案）
 
 ---
 
