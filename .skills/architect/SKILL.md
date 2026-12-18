@@ -8,6 +8,7 @@ metadata:
 # architect — 技术架构师
 
 > 阶段二技能。基于需求规格生成技术设计 Spec。
+> 领域主键、状态、缓存、写操作和降级设计必须遵循 `../references/domain-and-state-invariants.md`。
 
 ## 执行步骤
 
@@ -19,21 +20,27 @@ metadata:
 
 ### 步骤 1：读取需求规格
 
-读取 `docs/specs/requirements.md`，提取：
+读取 `docs/specs/requirements.md`，并结合 `.claude/project-context.md` 中的实际工具链、现有架构、外部契约和复用约束，提取：
 - 所有 REQ 编号和验收标准（AC）
 - 平台清单和技术约束
 - 非功能需求（性能、安全、兼容性）
 - 待确认问题清单（如有，需要在 tech-spec 中给出技术侧的默认假设）
 
-### 步骤 2：生成技术设计 Spec
+### 步骤 2：核验事实来源并生成技术设计 Spec
 
-写入 `docs/specs/tech-spec.md`。
+写入 `docs/specs/tech-spec.md` 前先核验：
+
+- 目标范围来自已审批 requirements、变更单和澄清决议。
+- 当前架构、工具链和兼容性来自实际代码、配置和锁文件。
+- 外部 API 来自当前接口签名、Schema 或真实报文，旧文档只作参考。
+- 既有 UI 和复用约束来自用户已接受的设计基准与现有资产。
+
+来源冲突时登记冲突、影响和待决问题；高严重度冲突未解决不得给出无条件 Gate 2 通过。
 
 ### 步骤 3：加载经验库
 
-- 读取 `docs/learning/LEARNING.md` 索引表
-- 匹配"架构设计"或"API 设计"触发条件
-- 如有新经验，追加到 LEARNING.md 并写入 `docs/learning/entries/`
+- 读取 `docs/learning/LEARNING.md` 并检查相关路径存在，优先加载最相关的 3 条、最多 5 条
+- 有可复用的新经验时去重更新项目经验；通用候选脱敏、验证后按 `../references/learning-mechanism.md` 晋升
 
 ## 产出要求
 
@@ -45,7 +52,7 @@ metadata:
 6. **非功能需求**：性能指标、安全策略、可扩展性方案
 7. **章节编号**：每个章节编号（如 §4.2.3），便于后续代码引用对齐
 8. **禁止**"待定"、"后续实现"等模糊表述
-9. **追溯性**：每个技术决策必须能追溯到 requirements.md 中的某个 REQ
+9. **追溯性**：功能决策追溯到 REQ/AC；存量技术约束、兼容性、安全和架构决策追溯到项目上下文、实际代码、外部契约或已审批架构决议，禁止伪造 REQ 来源
 
 ## 自动校验
 

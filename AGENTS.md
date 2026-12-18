@@ -49,9 +49,11 @@ Before submitting code, trace 2-3 realistic scenarios step-by-step:
 | 并发 | 是否有并发安全问题 | 无竞态条件 |
 | 错误处理 | 是否有未捕获的异常 | 快速失败，不静默吞错 |
 
+门禁必须记录真实退出码和关键输出；每条 AC 使用 AUTO 或 MANUAL 验证。PASS 不允许存在 FAIL/BLOCKED/NOT_RUN，N/A 必须有理由；存量失败与本次新增失败分别报告。详见 `.skills/references/verification-evidence.md`。
+
 ### Spec-Driven Development
 
-所有规范文档存放在 `docs/` 目录（IDE 无关）：
+目标范围先改已审批 Spec，再改代码；当前系统行为、外部接口和工具链必须以实际代码、真实签名/报文及版本配置核验。冲突时登记决议并同步 Spec，不得静默选择一方。所有规范文档存放在 `docs/` 目录（IDE 无关）：
 
 | 目录 | 用途 |
 |------|------|
@@ -86,10 +88,10 @@ Before submitting code, trace 2-3 realistic scenarios step-by-step:
 
 ### 经验库机制
 
-- 每次任务开始先读取 `docs/learning/LEARNING.md` 索引表
-- 从任务描述提取关键词，匹配索引中的"触发条件"
-- 读取匹配到的经验全文，在当前任务中强制执行
-- 任务结束后将新经验写回
+- 每次任务开始先读取 `docs/learning/LEARNING.md` 索引表并检查相关路径存在
+- 按阶段、任务、症状、技术栈和风险匹配，优先加载最相关的 3 条、最多 5 条
+- 任务结束后只沉淀可复用的新经验，同类条目去重更新
+- 通用候选脱敏、验证后晋升到 `.skills/references/`；不得写入真实地址、账号、凭据或私人路径
 
 ## 角色
 
@@ -129,7 +131,7 @@ Before submitting code, trace 2-3 realistic scenarios step-by-step:
 
 - **护栏执行**：监控规则违规
 - **角色定义优化**：发现 gap 时建议修改
-- **修复系统，不只是修复症状
+- **修复系统，不只是修复症状**
 
 ## 角色切换
 

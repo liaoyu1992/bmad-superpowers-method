@@ -103,7 +103,7 @@ metadata:
 
 ## 与经验库联动
 
-排查完成后，将教训写入 `docs/learning/`：
-- 提取关键教训
-- 更新 LEARNING.md 索引表
-- 写入经验全文到 `docs/learning/entries/`
+排查完成后，仅沉淀可复用且已脱敏的教训：
+- 读取 `docs/learning/LEARNING.md`，确认相关路径存在，优先加载最相关的 3 条、最多 5 条
+- 同类问题去重更新索引和经验全文
+- 通用候选按 `../references/learning-mechanism.md` 评审晋升，不记录真实地址、账号、凭据或私人路径

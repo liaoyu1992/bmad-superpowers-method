@@ -1,91 +1,84 @@
 ---
 name: alignment
-description: Spec 对齐验证技能。阶段五对齐验证：将代码+测试+Spec 三方对齐，生成交付清单和最终对齐报告，触发经验沉淀。触发场景：流水线阶段五、用户说"对齐验证"、"最终检查"、"交付"时使用。
+description: 对齐验证技能。按系统拓扑执行需求、设计、原型、各端代码、外部契约和测试的 N 方对齐，记录多仓基线、证据等级、验证状态与交付结论。
 metadata:
-  short-description: 三方对齐验证（代码↔测试↔Spec）
+  short-description: N 方对齐 + 多仓基线 + 证据化交付
 ---
 
-# alignment — Spec 对齐验证
+# alignment — N 方对齐验证
 
-> 阶段五技能。代码 + 测试 + Spec 三方对齐验证。
+> 阶段五技能。通用拓扑与证据等级见 `../references/engineering-practices.md`，验证状态见 `../references/verification-evidence.md`。
 
 ## 执行步骤
 
-1. **读取所有 Spec**：requirements + tech-spec + design-spec
-2. **读取所有代码**：按平台/模块读取
-3. **读取测试覆盖矩阵**：`docs/reports/test-coverage-matrix.md`
-4. **读取审查报告**：`docs/reports/review-*.md`
-5. **读取门禁报告**：`docs/reports/quality-gate-*.md`
-6. **三方对齐**：REQ ←→ 代码 ←→ 测试
-7. **生成对齐报告**：`docs/reports/alignment-NNN.md`
-8. **生成交付清单**：`docs/reports/delivery-checklist.md`
-9. **经验沉淀**：更新 `docs/learning/LEARNING.md`
+1. 读取本次实施范围、全部适用 Spec、设计基准和阶段裁剪决议。
+2. 读取项目上下文，确定实际仓库、分支/版本、前端、后端、外部宿主和运行环境维度。
+3. 读取测试矩阵、审查报告、质量门禁和存量失败基线。
+4. 沿真实调用链检查每个 REQ/AC，不以文件或端点存在代替业务闭环。
+5. 生成 `docs/reports/alignment-NNN.md`、`test-coverage-report.md` 和 `delivery-checklist.md`。
+6. 对通过复审的经验进行去重沉淀；通用候选按经验晋升规则处理。
 
-## 三方对齐矩阵
+## 基线记录
 
-```markdown
-| REQ 编号 | AC 编号 | 代码位置 | 测试文件 | 测试用例 | 对齐状态 |
-|----------|---------|----------|----------|----------|----------|
-| REQ-BE-001 | AC-BE-001-01 | src/api/auth.ts:15 | tests/auth.test.ts | "register success" | ✅ 完全对齐 |
-| REQ-BE-001 | AC-BE-001-02 | src/api/auth.ts:30 | tests/auth.test.ts | "duplicate email" | ✅ 完全对齐 |
-| REQ-PC-001 | AC-PC-001-01 | src/pages/Login.tsx:10 | tests/login.test.tsx | "render login form" | ✅ 完全对齐 |
+报告头部按实际交付单元记录：
+
+| 交付单元代号 | 分支/版本基线 | 验证环境代号 | 本次范围 |
+|--------------|---------------|--------------|----------|
+| backend | 由项目填写的版本标识 | test | 本次实施模块 |
+
+只记录内部代号或版本标识，不在通用报告模板写入私有仓库地址、环境 IP、账号或凭据。
+
+## N 方对齐矩阵
+
+| REQ/AC | 目标设计 | 原型/既有基准 | 实现与调用链 | 真实契约 | 验证方式/状态 | 证据 | 结论 |
+|--------|----------|---------------|--------------|----------|---------------|------|------|
+| REQ-BE-001 / AC-01 | tech-spec §4.2 | N/A：无 UI | 服务及调用方已接线 | 当前 Schema 一致 | AUTO / PASS | 测试条目 | 完全对齐 |
+
+每条实现结论区分：
+
+1. 文件或端点存在
+2. 页面、调用方、注册项已接线
+3. 真实接口已接入，不是静态数据、Mock 或假提交
+4. 正常、异常和边界业务闭环完成
+5. AUTO 或 MANUAL 验证通过并保留脱敏证据
+
+“未实现”是强结论，作出前必须检查所有实际交付单元和适用分支。增量复审保留旧结论变化及原因。
+
+## 对齐状态
+
+- `完全对齐`：目标 Spec、实现、真实调用链和验证证据全部满足。
+- `部分对齐`：已有实现但缺接线、真实契约、异常路径或验证；明确缺口。
+- `未对齐`：无实现、实现与目标冲突，或代码找不到已审批需求依据。
+- `阻塞`：因环境、权限或未决冲突无法确认，不得写成通过。
+
+## 交付前结构校验
+
+生成报告后执行：
+
+```bash
+python -I .skills/quality-gate/scripts/workflow_check.py all --root .
 ```
 
-**对齐状态定义**：
-- ✅ 完全对齐：REQ → 有代码 → 有测试 → 测试通过
-- ⚠️ 部分对齐：REQ → 有代码 → 无测试 或 测试失败
-- ❌ 未对齐：REQ → 无代码 或 代码 → 无对应 REQ（YAGNI 违规）
+发现悬空经验引用、非零失败却 PASS、总体 PASS 与未完成检查冲突、AC 缺验证方式/状态、N/A 无理由或敏感字面量时，先修正报告或对应工作项，再形成最终裁定。工具通过只说明结构一致，不证明业务测试已经执行或通过。
+
+## 交付裁定
+
+分别报告：
+
+- 本次变更验证结果
+- 全量回归结果与真实失败计数
+- 存量失败基线和本次新增失败
+- MANUAL、BLOCKED、NOT_RUN 清单及责任人
+- 质量门禁结果与人工豁免（如有）
+
+任何 FAIL、BLOCKED、NOT_RUN 不得直接折算成 PASS。存量失败不能写成全量通过；最终 APPROVE/BLOCK 按既定门禁和明确人工审批形成。
 
 ## 交付清单
 
-```markdown
-# 交付清单
-
-## Spec 文档
-- [x] docs/specs/requirements.md
-- [x] docs/specs/tech-spec.md
-- [x] docs/specs/design-spec.md
-
-## 代码
-- [x] 后端：src/api/, src/models/, src/services/
-- [x] PC 端：src/pages/, src/components/
-- [x] APP 端：src/pages/mobile/
-
-## 测试
-- [x] 单元测试：tests/unit/
-- [x] 集成测试：tests/integration/
-- [x] E2E 测试：tests/e2e/
-- [x] 测试覆盖率：92%
-
-## 报告
-- [x] 需求校验报告
-- [x] 交叉审问报告
-- [x] 代码审查报告
-- [x] 质量门禁报告
-- [x] 对齐验证报告
-
-## 经验沉淀
-- [x] docs/learning/LEARNING.md 已更新
-```
-
-## 经验沉淀
-
-任务结束后，将新发现的踩坑/教训写入经验库：
-1. 提取关键教训（不是流水账）
-2. 写入 `docs/learning/entries/NNN-{关键词}.md`
-3. 更新 `docs/learning/LEARNING.md` 索引表
-
-## 平台筛选检查
-
-- 读取 `requirements.md` 头部的"本次实施范围"
-- 只对实施范围内的平台做三方对齐
-- 排除平台的 REQ 标注"本次不实施"，不纳入对齐矩阵
-
-## 与上下游技能衔接
-
-| 衔接方向 | 说明 |
-|----------|------|
-| ← `backend`/`frontend` | 读取已完成的代码 |
-| ← `test` | 读取测试覆盖矩阵 |
-| ← `review`/`security`/`quality-gate` | 读取审查/安全/门禁报告 |
-| → `docs/learning/` | 经验沉淀写入经验库 |
+- [ ] 实施范围内 REQ/AC 全部进入矩阵
+- [ ] 所有适用仓库和分支/版本基线已记录
+- [ ] 无 Mock、静态数据或端点存在被误判为业务闭环
+- [ ] 自动验证有真实退出码和关键输出
+- [ ] 人工验证有步骤、状态和脱敏证据
+- [ ] 阶段裁剪有理由和批准记录
+- [ ] 经验索引路径有效，新经验已去重并脱敏

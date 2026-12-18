@@ -1,10 +1,10 @@
 ---
-description: 全局纪律规则 - Approval Workflow、Mental Model Execution、Guardrails、Spec-Driven Development、防需求漂移、质量门禁
+description: 全局纪律规则 - Approval Workflow、Mental Model Execution、Spec 目标管理、事实核验、证据门禁、经验治理
 globs: ["**/*"]
 alwaysApply: true
 ---
 
-# 全局纪律规则（v3.0 BMAD + Superpowers + BOSS 融合）
+# 全局纪律规则（BMAD + Superpowers + BOSS 融合）
 
 ## CRITICAL RULES
 
@@ -13,83 +13,76 @@ alwaysApply: true
 - **NEVER spawn sub-agents**: Do all analysis directly
 - **Do not assume, always check**: Validate code, trace execution, verify assumptions
 
-## ENFORCEMENT MECHANISM
+## 启动与项目上下文
 
-Before writing/editing any code, ALWAYS:
-1. STOP — Have I explained the problem?
-2. STOP — Has user explicitly approved?
-3. ONLY THEN → write/edit
+每次任务先读取：
+1. `.claude/instructions.md`（如当前 IDE 使用该入口）
+2. `.claude/project-context.md`：仓库边界、实际工具链、设计基准、复用资产和验证基线
+3. `docs/learning/LEARNING.md`：检查相关索引路径存在
+4. 存量、多仓或验证任务按需读取 `.skills/references/engineering-practices.md` 和 `verification-evidence.md`
 
 ## Test-First, Fail-Fast
 
-1. Define test cases
-2. Write automated test
-3. Run test → Watch it fail (red)
-4. Write code meeting ALL best practices
-5. Run test → Watch it pass (green)
-6. Validate everything — do NOT assume
+1. 先定义正常、异常和边界测试用例。
+2. 新逻辑先写自动化测试并观察有效红灯：测试确实执行，且因目标行为缺失而失败。
+3. 在已批准范围内最小实现并重构，遵循既有技术栈和标杆实现。
+4. 记录真实退出码、关键输出和通过/失败计数，不凭文档或主观判断宣布通过。
 
-## 质量门禁（借鉴 BOSS /quality-gate）
+## 质量门禁
 
-每个功能模块完成后必须通过 6 道关卡：
+每个功能模块完成后检查编译、Null 安全、API 契约、事务、并发和错误处理：
 
-| 关卡 | 检查内容 | 通过标准 |
-|------|----------|----------|
-| 编译 | 代码是否通过编译/类型检查 | 0 error |
-| Null 安全 | 是否有空指针风险 | 无未处理的 null |
-| API 契约 | 接口定义是否与 tech-spec 一致 | 100% 对齐 |
-| 事务 | 涉及数据库操作是否有事务包裹 | 所有写操作有事务 |
-| 并发 | 是否有并发安全问题 | 无竞态条件 |
-| 错误处理 | 是否有未捕获的异常 | 快速失败，不静默吞错 |
+- 状态统一为 PASS/FAIL/BLOCKED/NOT_RUN/N/A；N/A 必须有理由。
+- 每条实施范围内 AC 使用 AUTO 或 MANUAL 验证，MANUAL 也必须有执行状态和脱敏证据。
+- 总体 PASS 不允许存在 FAIL/BLOCKED/NOT_RUN。
+- 分别报告本次变更验证、全量回归、存量失败基线和本次新增失败，不把存量失败写成全量通过。
+- 不得只依赖 `cmd | tail` 等管道末端状态判定原命令成功。
 
 ## Spec-Driven Development
 
-所有规范文档存放在 `docs/` 目录（IDE 无关）：
+**Spec 管目标，事实可核验**：
 
-| 目录 | 用途 |
-|------|------|
-| `docs/input/` | 原始需求文档（多格式混合） |
-| `docs/input/converted/` | 自动转换后的 Markdown |
-| `docs/specs/requirements.md` | 需求规格（按平台分区编号） |
-| `docs/specs/design-spec.md` | 设计规格 |
-| `docs/specs/tech-spec.md` | 技术设计规格 |
-| `docs/design/` | 设计规范、原型、截图 |
-| `docs/plans/` | 原子化任务计划（按平台分文件） |
-| `docs/reports/` | 校验报告、审查报告、对齐报告 |
-| `docs/learning/` | 经验索引 + 经验全文 |
+- 目标范围先改已审批 Spec，再改代码；未经审批不得扩大范围。
+- 当前行为以实际代码、配置和调用链为准；外部接口以当前签名、Schema 或真实报文为准。
+- 既有 UI 以用户已接受的原型、设计稿或组件库为基准，不无故重建设计体系。
+- 文档与事实冲突时登记出处、影响 REQ、决议、批准人和日期，再同步目标 Spec。
+- 阶段三先勘察、再复用、后计划，检查公共使用方、注册点和跨端同步点。
+
+所有规范文档存放在 `docs/` 目录（IDE 无关），通用工程实践位于 `.skills/references/`。
 
 ## 工作流阶段
 
 | 阶段 | 输入 | 产出 | 门禁 |
 |------|------|------|------|
-| 零·文档转换 | `docs/input/*.{doc,docx,pdf}` | `docs/input/converted/*.md` | 无 |
-| 一·需求规格化 | 转换后 `.md` | `requirements.md` + 校验报告 | Gate 1 |
-| 二·设计产出 | `requirements.md` | `design-system` + `prototypes` + `design-spec` + `tech-spec` | Gate 2 |
-| 三·任务拆解 | `tech-spec` + `design-spec` | `plans/plan-NNN-platform-*.md` | Gate 3 |
-| 四·TDD 实现 | `plans/` + 所有 Spec | 源代码 + 测试代码 | 测试+门禁全绿 |
-| 五·对齐验证 | 代码 + 测试 + Spec | `reports/` + `learning/` | 审查通过 |
+| 零·文档转换 | `docs/input/*` | `docs/input/converted/*.md` | 转换校验 |
+| 一·需求规格化 | 转换后需求、变更单、澄清决议 | requirements + 校验/审问报告 | Gate 1 |
+| 二·设计产出 | requirements + 项目上下文 | tech-spec + 既有/新增设计资产 | Gate 2 |
+| 三·任务拆解 | Spec + 现有代码 + 复用分析 | Roadmap + 可执行 plans | Gate 3 |
+| 四·TDD 实现 | plans + Spec + 项目上下文 | 代码 + AUTO/MANUAL 验证 | 证据门禁 |
+| 五·N 方对齐 | Spec + 各端 + 真实调用链 + 测试 | reports + learning | 审查通过 |
+
+产物可按已批准的裁剪标记 N/A，审批门禁不可消失。
 
 ## 防需求漂移三道防线
 
-| 防线 | 时机 | 检查内容 |
-|------|------|----------|
-| A·正向提取 | AI 生成 Spec 时 | 每条 Spec 必须标注原文出处 |
-| B·反向校验 | Spec 生成后 | 原文每条 ←→ Spec 每条，有没有多了/少了 |
-| C·交叉审问 | 人工审批前 | 术语一致性、业务冲突、平台串台、YAGNI 违规 |
+| 防线 | 检查内容 |
+|------|----------|
+| A·正向提取 | 每条 Spec 标注 PRD、变更单、澄清决议或用户明确指令 |
+| B·反向校验 | 原文/变更每条与 Spec 每条双向比对 |
+| C·交叉审问 | 跨章节、跨角色、状态机、术语、平台、YAGNI 和可测性 |
 
 ## 经验库机制
 
-- 每次任务开始先读取 `docs/learning/LEARNING.md` 索引表
-- 从任务描述提取关键词，匹配索引中的"触发条件"
-- 读取匹配到的经验全文，在当前任务中强制执行
-- 任务结束后将新经验写回
+- 每次任务开始读取 `docs/learning/LEARNING.md`，检查相关路径存在。
+- 按阶段、任务、症状、技术栈和风险匹配，优先加载最相关的 3 条、最多 5 条。
+- 只沉淀可复用的新经验，同类条目去重更新。
+- 通用候选脱敏、验证后按 `.skills/references/learning-mechanism.md` 晋升。
+- 不记录真实 IP、私有仓库地址、账号、密码、哈希、令牌、密钥或私人路径。
 
-## 七大设计原则
+## 工作流结构自检
 
-1. **文档即真理**：所有变更先改 Spec，再改代码
-2. **测试即真理**：测试用例必须覆盖所有 AC
-3. **需求反向校验**：阶段一必须生成校验报告和审问报告
-4. **平台精准拆分**：混合 PRD 必须按平台拆分需求
-5. **YAGNI**：禁止添加 Spec 未提及的功能
-6. **经验自动沉淀**：踩坑/教训写入 `docs/learning/`
-7. **流水线自动接力**：阶段间自动衔接，人工只参与审批门禁
+```bash
+python -I .skills/quality-gate/scripts/workflow_check.py all --root .
+```
+
+结构自检不能替代真实测试、代码审查或人工验收。
