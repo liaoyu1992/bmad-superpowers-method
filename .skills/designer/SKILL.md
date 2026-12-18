@@ -11,9 +11,18 @@ metadata:
 
 ## 执行步骤（按顺序自动执行）
 
-### 步骤 1：生成设计规范
+### 步骤 0：确认设计基准与裁剪
 
-读取 `requirements.md` + `tech-spec.md`，生成 `docs/design/design-system.md`。
+读取 `.claude/project-context.md` 中的项目模式、既有 UI 基准和已批准的流程裁剪：
+
+- 已有用户接受的原型、设计稿或组件库时，直接复用其风格、布局、图标和交互，不另起一套设计体系。
+- 仅为既有基准未覆盖的页面或状态补设计，并登记到既有导航或索引。
+- 纯后端、既有页面接线等无新增视觉设计的模块，将对应产物标记 N/A，记录理由、影响和批准人。
+- 产物可以裁剪，Gate 2 不可消失；技术设计、需求映射和设计校验仍必须完成。
+
+### 步骤 1：生成或补充设计规范
+
+读取 `requirements.md` + `tech-spec.md`。无既有设计基准时生成 `docs/design/design-system.md`；已有基准时只补充缺失规范，并引用基准文件。
 
 产出：
 - 色彩系统（主色、辅助色、语义色，含 HEX/RGB 值）
@@ -24,9 +33,9 @@ metadata:
 - 响应式断点定义
 - 暗色/亮色模式（如适用）
 
-### 步骤 2：生成设计原型
+### 步骤 2：生成或补充设计原型
 
-基于 `requirements.md` + `tech-spec.md` + `design-system.md`，为每个核心页面生成 HTML 原型。
+基于 `requirements.md` + `tech-spec.md` + 设计基准，仅为缺失的核心页面或状态生成 HTML 原型；无新增视觉设计时标记 N/A 并说明理由。
 
 产出：
 - 文件名格式：`{平台}-{页面名}.html`（如 `pc-login.html`, `app-home.html`）
@@ -38,7 +47,7 @@ metadata:
 
 ### 步骤 3：生成设计 Spec
 
-读取 `requirements.md` + `tech-spec.md` + `design-system.md`，生成 `docs/specs/design-spec.md`。
+读取 `requirements.md` + `tech-spec.md` + 既有设计基准或 `design-system.md`，生成/更新 `docs/specs/design-spec.md`。
 
 产出：
 - **按平台分区**（后端 API 规格 / PC 页面规格 / APP 页面规格）
@@ -52,14 +61,15 @@ metadata:
 ### 步骤 4：自动校验
 
 生成 `docs/reports/design-validation-001.md`，检查：
-1. 每个 REQ 是否在 design-spec 中有对应设计？
-2. 原型文件是否覆盖了所有需要界面的平台页面？
+1. 每个 REQ 是否在 tech-spec、design-spec 或既有设计基准中有对应设计？
+2. 新增或变更页面是否都有对应原型/设计依据，并已登记导航或索引？
+3. N/A 产物是否有理由、影响范围和批准记录？
+4. 是否存在多版本原型、未登记页面或文档与代码冲突，导致基准不唯一？
 
 ### 步骤 5：加载经验库
 
-- 读取 `docs/learning/LEARNING.md` 索引表
-- 匹配"设计规范"或"原型"触发条件
-- 如有新经验，追加到 LEARNING.md 并写入 `docs/learning/entries/`
+- 读取 `docs/learning/LEARNING.md` 并检查相关路径存在，优先加载最相关的 3 条、最多 5 条
+- 有可复用的新经验时去重更新项目经验；通用候选脱敏、验证后按 `../references/learning-mechanism.md` 晋升
 
 ## 与上下游技能衔接
 
@@ -72,7 +82,8 @@ metadata:
 ## 完成后
 
 等待人工审批 Gate 2。审批时需查看：
-1. `design-system.md` — 设计规范
-2. `prototypes/` — HTML 原型
-3. `design-spec.md` — 设计 Spec
-4. `design-validation-001.md` — 校验报告
+1. 项目模式、既有设计基准和流程裁剪决议
+2. `design-system.md` — 适用时检查；N/A 时检查理由和批准记录
+3. `prototypes/` 或既有原型 — 覆盖本次新增/变更页面和状态
+4. `design-spec.md` — 与 REQ/AC 的映射完整
+5. `design-validation-001.md` — 校验报告无未决高严重度冲突

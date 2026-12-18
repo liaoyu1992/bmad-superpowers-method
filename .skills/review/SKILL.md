@@ -11,12 +11,13 @@ metadata:
 
 ## 执行步骤
 
-1. **读取所有 Spec**：`requirements.md` + `tech-spec.md` + `design-spec.md`
-2. **检查平台筛选**：读取 `requirements.md` 头部的"本次实施范围"，只检查实施范围内的平台代码
-3. **读取代码**：按模块/平台逐文件审查
-4. **逐条对齐**：Spec 条目 ←→ 代码实现
-5. **生成报告**：`docs/reports/review-NNN.md`
-6. **加载经验库**：读取 `docs/learning/LEARNING.md`，匹配"代码审查"触发条件
+1. **读取项目上下文**：确认仓库/分支基线、实际工具链、复用资产和验证边界
+2. **读取所有适用 Spec**：`requirements.md` + `tech-spec.md` + `design-spec.md` 或既有设计基准
+3. **检查平台筛选**：只检查实施范围内的平台代码和交付单元
+4. **读取代码与真实调用链**：按模块/平台逐文件审查，区分文件存在、已接线、真实接口、业务闭环和验证通过
+5. **逐条对齐**：Spec 条目 ←→ 代码实现 ←→ AUTO/MANUAL 验证证据；检查存量失败与本次新增失败
+6. **生成报告**：`docs/reports/review-NNN.md`，问题包含文件:行号、影响和修复建议
+7. **加载经验库**：读取 `docs/learning/LEARNING.md`，确认相关路径存在，优先加载最相关的 3 条、最多 5 条；新经验去重更新，通用候选按 `../references/learning-mechanism.md` 晋升
 
 ## 审查维度
 
@@ -77,8 +78,8 @@ metadata:
 
 ## 裁定标准
 
-- **APPROVE**：所有 Spec 对齐，无 P0/P1 问题
-- **REQUEST CHANGES**：有 P1/P2 问题，需修改后重新审查
-- **BLOCK**：有 P0 问题或 Spec 严重偏离
+- **APPROVE**：所有适用 Spec 对齐，无 P0/P1 问题，且无 FAIL/BLOCKED/NOT_RUN
+- **REQUEST CHANGES**：有 P1/P2 问题或真实验证 FAIL，需修改后重新审查
+- **BLOCK**：有 P0 问题、Spec 严重偏离、关键事实冲突未决或验证被阻塞
 
 REQUEST CHANGES 或 BLOCK 时自动触发 `/loop` 技能进入修复循环。

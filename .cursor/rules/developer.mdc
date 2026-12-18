@@ -34,7 +34,9 @@ alwaysApply: false
 - [ ] 快速失败错误处理
 - [ ] Mental Execution 追踪完成
 - [ ] 测试编写并通过
-- [ ] 质量门禁 6 道关卡全绿
+- [ ] 自动验证记录真实退出码和关键输出
+- [ ] 每条 AC 有 AUTO 或 MANUAL 验证记录
+- [ ] 质量门禁无 FAIL/BLOCKED/NOT_RUN，N/A 有理由
 
 ## 完成标准
 
@@ -43,5 +45,7 @@ alwaysApply: false
 - [ ] 测试编写并通过
 - [ ] 编码规范检查通过
 - [ ] Mental Model Execution 完成
-- [ ] 质量门禁 6 道关卡全绿
+- [ ] 自动验证记录真实退出码和关键输出
+- [ ] 每条 AC 有 AUTO 或 MANUAL 验证记录
+- [ ] 质量门禁无 FAIL/BLOCKED/NOT_RUN，N/A 有理由
 - [ ] 可提交 Quality Architect 审查

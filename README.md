@@ -15,9 +15,9 @@
 
 | 治理层 | 来源 | 核心理念 | 管什么 |
 |--------|------|----------|--------|
-| **BMAD Method** | 角色体系 + Spec 文档 | 文档即真理 | 做什么（需求、设计、架构） |
-| **Superpowers** | 纪律规则 | 测试即真理 | 怎么做（TDD、审批、审查） |
-| **BOSS 工具化** | 经验沉淀 + 质量门禁 + 自动流水线 | 经验自动沉淀 | 怎么做对（防漂移、防遗漏） |
+| **BMAD Method** | 角色体系 + Spec 文档 | Spec 管目标，事实可核验 | 做什么（需求、设计、架构） |
+| **Superpowers** | 纪律规则 | 验证即证据 | 怎么做（TDD、审批、审查） |
+| **BOSS 工具化** | 经验沉淀 + 质量门禁 + 自动流水线 | 经验去重沉淀与晋升 | 怎么做对（防漂移、防遗漏） |
 
 ### 解决什么问题？
 
@@ -60,7 +60,15 @@ AI 编程助手常见的"痛点"：
 
 ### 📚 经验库机制
 
-每次任务自动加载历史经验，踩坑教训自动沉淀，形成团队知识资产。
+每次任务按阶段、症状和技术栈加载最相关的历史经验，优先 3 条、最多 5 条；项目经验去重沉淀，通用候选脱敏、验证后晋升，形成团队知识资产。
+
+### 🏗️ 存量工程治理
+
+支持复用优先、既有设计基准、流程显式裁剪、隐式契约登记和多仓 N 方对齐；产物可以 N/A，审批与验证门禁不消失。
+
+### 🧾 证据化质量裁定
+
+自动验证记录真实退出码和失败计数；每条 AC 映射 AUTO 或 MANUAL 验证，FAIL/BLOCKED/NOT_RUN 不得写成 PASS，存量失败与本次新增失败分开报告。
 
 ### 🤖 19 个 AI 技能
 
@@ -78,11 +86,19 @@ AI 编程助手常见的"痛点"：
 
 # Mac / Linux
 chmod +x init-project.sh && ./init-project.sh
+
+# 离线模式：只使用内置规则，不调用外部 Superpowers 安装器
+.\init-project.ps1 -SkipSuperpowers          # Windows PowerShell
+./init-project.sh --skip-superpowers        # Mac / Linux / Bash
 ```
 
 脚本自动完成：创建 `docs/` 目录结构 → 生成 IDE 配置文件 → 创建经验库索引 → 检查工作流文档。
 
-### 2. 放入需求文档
+### 2. 填写项目上下文
+
+编辑 `.claude/project-context.md`，填写仓库与交付边界、实际工具链、复用资产、设计基准、执行权限和验证基线。不要写入真实环境地址、账号或凭据。
+
+### 3. 放入需求文档
 
 将需求文档放入 `docs/input/`（支持 `.md` / `.doc` / `.docx` / `.pdf` / `.txt`，多个文档可混合放入）：
 
@@ -93,7 +109,7 @@ docs/input/
 └── prd-pc.md
 ```
 
-### 3. 在 AI IDE 中发送提示词
+### 4. 在 AI IDE 中发送提示词
 
 ```
 流水线执行阶段 0+1
@@ -101,7 +117,7 @@ docs/input/
 
 AI 将自动执行：文档转换 → 需求规格化 → 多平台拆分 → 三道防线校验。
 
-### 4. 人工审批后继续
+### 5. 人工审批后继续
 
 审批 Gate 1 后，依次发送：
 
@@ -294,13 +310,28 @@ bmad-superpowers-method/
 
 ## 📐 七大设计原则
 
-1. **文档即真理** — 所有变更先改 Spec，再改代码
-2. **测试即真理** — 测试用例必须覆盖所有验收标准（AC）
+1. **Spec 管目标** — 目标范围先改已审批 Spec，再改代码；现状和外部契约以可核验事实为准
+2. **验证即证据** — 每条 AC 有 AUTO 或 MANUAL 验证记录和真实状态
 3. **需求反向校验** — 阶段一必须生成校验报告和审问报告
 4. **平台精准拆分** — 混合 PRD 必须按平台拆分需求
-5. **YAGNI** — 禁止添加 Spec 未提及的功能
-6. **经验自动沉淀** — 踩坑/教训写入 `docs/learning/`
+5. **YAGNI 与复用优先** — 禁止添加 Spec 未提及的功能；先勘察现有资产，再决定复用、改造或新建
+6. **经验去重沉淀** — 项目经验去重写回 `docs/learning/`，通用候选脱敏、验证后晋升
 7. **流水线自动接力** — 阶段间自动衔接，人工只参与审批门禁
+
+---
+
+## 🧪 工作流结构自检
+
+```bash
+# 全部：经验索引 + 报告 + AC 矩阵 + 敏感字面量
+python -I .skills/quality-gate/scripts/workflow_check.py all --root .
+
+# 单独检查经验索引或报告
+python -I .skills/quality-gate/scripts/workflow_check.py learning --root .
+python -I .skills/quality-gate/scripts/workflow_check.py report docs/reports/quality-gate-001.md
+```
+
+退出码：`0=通过`、`1=校验违规`、`2=输入或用法错误`。结构自检不能替代真实测试和业务验收。
 
 ---
 
@@ -319,7 +350,7 @@ bmad-superpowers-method/
 
 ## 📚 完整文档
 
-详细工作流文档请阅读 [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md)（1275 行），涵盖：
+详细工作流文档请阅读 [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md)，已有项目按 [UPGRADE.md](UPGRADE.md) 进行非破坏升级，涵盖：
 
 - 核心理念与设计原则
 - 项目目录结构

@@ -7,9 +7,25 @@
 #   2. 执行：chmod +x init-project.sh && ./init-project.sh
 #   3. 将需求文档放入 docs/input/ 目录（支持多格式混合）
 #   4. 按 DEVELOPMENT_WORKFLOW.md 的步骤开始工作流
+# 离线初始化（不调用外部 Superpowers 安装器）：
+#   ./init-project.sh --skip-superpowers
 # ============================================================================
 
 set -e
+
+SKIP_SUPERPOWERS=0
+case "${1:-}" in
+    --skip-superpowers)
+        SKIP_SUPERPOWERS=1
+        ;;
+    "")
+        ;;
+    *)
+        echo "用法: $0 [--skip-superpowers]" >&2
+        exit 2
+        ;;
+esac
+
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 ok()   { echo -e "  \033[32mOK  \033[0m $1"; }
@@ -91,15 +107,11 @@ if [ ! -f "$ROOT/docs/learning/LEARNING.md" ]; then
 > 读取匹配到的经验全文（docs/learning/entries/ 下的文件），
 > 在当前任务中强制执行经验中的规则。
 
-> 任务结束后，如有新经验（踩坑/教训），追加到本索引表并写入 entries/ 目录。
+> 任务结束后，如有可复用的新经验，去重后追加到本索引表并写入 entries/ 目录。
+> 索引中的文件路径必须存在；通用方法规则位于 .skills/references/，不预填为新项目经验。
 
-| 编号 | 触发条件 | 经验文件 | 简述 |
-|------|----------|----------|------|
-| L-001 | 需求分析 + 多平台 | entries/platform-split-traps.md | 平台拆分常见陷阱 |
-| L-002 | TDD + 测试失败 | entries/tdd-common-pitfalls.md | TDD 常见坑 |
-| L-003 | API + 契约不一致 | entries/api-contract-checklist.md | API 契约检查清单 |
-| L-004 | 质量门禁 + Null | entries/null-safety-patterns.md | Null 安全模式 |
-| L-005 | 需求漂移 + 多了/少了 | entries/req-drift-prevention.md | 需求漂移防范清单 |
+| 编号 | 阶段/标签 | 触发条件 | 经验文件 | 简述 |
+|------|-----------|----------|----------|------|
 
 <!-- 新经验在此行下方追加 -->
 EOF
@@ -110,7 +122,9 @@ fi
 # Step 2: 安装 Superpowers（运行安装器）
 # ============================================================================
 step "2/10" "安装 Superpowers（运行安装器）"
-if [ -f "$ROOT/.claude/instructions.md" ]; then
+if [ "$SKIP_SUPERPOWERS" -eq 1 ]; then
+    skip "按 --skip-superpowers 要求跳过外部安装器，使用内置规则"
+elif [ -f "$ROOT/.claude/instructions.md" ]; then
     skip ".claude/instructions.md 已存在，跳过安装器"
 else
     echo "  运行 npx @agilite-2025/superpowers ..."
@@ -140,16 +154,18 @@ if [ -f "$INSTRUCTIONS_FILE" ]; then
 本项目使用 BMAD + Superpowers + BOSS 融合工作流。所有规范文档存放在 `docs/` 目录（IDE 无关），详见 `DEVELOPMENT_WORKFLOW.md`。
 
 ### 七大设计原则
-1. 文档即真理：所有变更先改 Spec，再改代码
-2. 测试即真理：测试用例必须覆盖所有 AC
+1. Spec 管目标：目标范围先改已审批 Spec 再改代码；现状和外部契约以可核验事实为准
+2. 验证即证据：每条 AC 有 AUTO 或 MANUAL 记录；FAIL/BLOCKED/NOT_RUN 不得写成 PASS
 3. 需求反向校验：阶段一必须生成校验报告和交叉审问报告
 4. 平台精准拆分：混合 PRD 必须按平台拆分需求
 5. YAGNI：不添加 Spec 未提及的功能
-6. 经验自动沉淀：踩坑/教训写入 docs/learning/
+6. 经验去重沉淀：项目经验写入 docs/learning/；通用候选脱敏、验证后晋升
 7. 流水线自动接力：阶段间自动衔接，人工只参与审批门禁
 
 ### 质量门禁（6 道关卡）
 编译 / Null 安全 / API 契约 / 事务 / 并发 / 错误处理
+
+每条 AC 使用 AUTO 或 MANUAL 验证；PASS 不允许存在 FAIL/BLOCKED/NOT_RUN，N/A 必须有理由，存量失败不得写成全量通过。
 
 ### 工作流阶段
 | 阶段 | 输入 | 产出 | 门禁 |
@@ -211,16 +227,18 @@ else
 本项目使用 BMAD + Superpowers + BOSS 融合工作流。所有规范文档存放在 `docs/` 目录（IDE 无关），详见 `DEVELOPMENT_WORKFLOW.md`。
 
 ### 七大设计原则
-1. 文档即真理：所有变更先改 Spec，再改代码
-2. 测试即真理：测试用例必须覆盖所有 AC
+1. Spec 管目标：目标范围先改已审批 Spec 再改代码；现状和外部契约以可核验事实为准
+2. 验证即证据：每条 AC 有 AUTO 或 MANUAL 记录；FAIL/BLOCKED/NOT_RUN 不得写成 PASS
 3. 需求反向校验：阶段一必须生成校验报告和交叉审问报告
 4. 平台精准拆分：混合 PRD 必须按平台拆分需求
 5. YAGNI：不添加 Spec 未提及的功能
-6. 经验自动沉淀：踩坑/教训写入 docs/learning/
+6. 经验去重沉淀：项目经验写入 docs/learning/；通用候选脱敏、验证后晋升
 7. 流水线自动接力：阶段间自动衔接，人工只参与审批门禁
 
 ### 质量门禁（6 道关卡）
 编译 / Null 安全 / API 契约 / 事务 / 并发 / 错误处理
+
+每条 AC 使用 AUTO 或 MANUAL 验证；PASS 不允许存在 FAIL/BLOCKED/NOT_RUN，N/A 必须有理由，存量失败不得写成全量通过。
 
 ### 工作流阶段
 | 阶段 | 输入 | 产出 | 门禁 |
@@ -256,29 +274,102 @@ else
     cat > "$PC_FILE" <<'EOF'
 # 项目上下文
 
+> 本文件是 AI 的可执行项目地图。只填写内部代号和相对路径，不记录真实 IP、私有仓库地址、账号、密钥、令牌或本机私人路径。
+
 ## 项目信息
-- **项目名称**：[项目名称]
-- **技术栈**：[填写技术栈，如 React + TypeScript + Node.js]
-- **工作流**：BMAD + Superpowers + BOSS 融合工作流 v3.0（详见 `DEVELOPMENT_WORKFLOW.md`）
+
+- **项目名称**：[项目名称或内部代号]
+- **项目模式**：[新产品 / 存量迭代 / 缺陷修复 / 架构迁移]
+- **技术栈**：[语言、框架、实际版本]
+- **工作流**：BMAD + Superpowers + BOSS 融合工作流（详见 `DEVELOPMENT_WORKFLOW.md`）
+
+## 仓库与交付边界
+
+| 工作区/目录代号 | 分支或版本基线 | 交付职责 | 明确不负责的边界 |
+|-----------------|----------------|----------|------------------|
+| [例如 backend] | [由项目填写] | [后端 API 与数据模型] | [第三方自建页面等] |
+
+- 多仓、多分支的对应关系：[填写]
+- 外部宿主与第三方交付边界：[填写]
+- 已批准的流程裁剪及理由：[填写；无则写“无”]
+
+## 真理来源与设计基准
+
+- **目标范围**：`docs/specs/requirements.md`、已审批变更单和澄清决议
+- **目标技术设计**：`docs/specs/tech-spec.md` 与架构决议
+- **当前系统行为**：[实际代码、配置和调用链位置]
+- **外部接口契约**：[当前签名、Schema 或真实报文位置]
+- **既有 UI 基准**：[已接受原型、设计稿、组件库；无则写“无”]
+- **冲突处理**：登记出处、影响 REQ、决议、批准人和日期，再同步目标 Spec
+
+## 工具链与验证命令
+
+| 用途 | 实际版本或命令 | 执行者 | 通过标准 |
+|------|----------------|--------|----------|
+| 环境准备 | `[project-setup-command]` | AI/人工 | 依赖安装成功 |
+| 静态检查 | `[project-check-command]` | AI/人工 | 真实退出码 0，0 error |
+| 自动测试 | `[project-test-command]` | AI/人工 | 无未批准失败，记录计数 |
+| 构建/发布 | `[project-build-command]` | [AI/人工] | 按项目发布标准 |
+
+- 不使用文档猜测命令；先验证命令和版本真实存在。
+- 重量级构建、真机和外部系统验证的责任边界：[填写]
+
+## 架构调用链与隐式契约
+
+- **核心调用链**：[页面/入口 → 状态或业务层 → 服务 → 外部接口]
+- **跨模块机制**：[鉴权、错误处理、缓存、离线、消息、事务等]
+- **注册与接线点**：[路由、菜单、权限、模型、事件、生成代码、原生通道等]
+- **跨端/跨仓同步点**：[字段、契约、资源、版本和配置]
+- **修改公共代码前的全局搜索范围**：[填写]
+
+## 复用资产与标杆实现
+
+| 新任务场景 | 可复用资产 | 标杆实现路径 | 复用注意事项 |
+|------------|------------|--------------|--------------|
+| [列表/表单/API 等] | [组件、服务、模型] | [相对路径] | [既有风格和限制] |
+
+复用决策统一为：直接复用 / 改造 / 恢复后重构 / 新建。只有现有资产不满足已审批需求时才新建通用能力。
+
+## 本机配置与执行边界
+
+- **禁止修改的本机文件**：[相对路径或文件类别]
+- **允许 AI 修改的目录**：[填写]
+- **Git 权限**：[默认禁止；按项目明确授权]
+- **构建、部署和外部写入权限**：[填写允许范围与需人工确认的动作]
+- **测试环境和数据边界**：[只允许的环境代号、测试数据标识和清理要求]
+- **敏感信息**：不得把地址、账号、密码、哈希、令牌、密钥或私人路径写入文档、日志和报告
+
+## 验证基线与人工验证
+
+- **当前有效测试及已知存量失败**：[填写基线位置；无则写“尚未建立”]
+- **本次变更必须新增的验证**：[填写]
+- **必须 MANUAL 的场景**：[真机、外部服务、视觉验收等]
+- **人工验证责任人与证据形式**：[角色、步骤、脱敏截图/日志/响应摘要]
+- **BLOCKED/NOT_RUN 的处理方式**：不得判 PASS，记录原因、责任人和后续动作
 
 ## 规范文档位置
-所有规范文档存放在 `docs/` 目录（IDE 无关）：
+
 - 需求规格：`docs/specs/requirements.md`（按平台分区编号）
-- 设计规格：`docs/specs/design-spec.md`
+- 设计规格：`docs/specs/design-spec.md` 或既有设计基准
 - 技术规格：`docs/specs/tech-spec.md`
-- 设计规范：`docs/design/design-system.md`
+- 设计规范：`docs/design/design-system.md`（适用时）
 - 任务计划：`docs/plans/plan-NNN-platform-*.md`
-- 经验库：`docs/learning/LEARNING.md`
+- 通用工程实践：`.skills/references/engineering-practices.md`
+- 验证证据规则：`.skills/references/verification-evidence.md`
+- 项目经验库：`docs/learning/LEARNING.md`
 
 ## 开发纪律
+
 1. 代码修改前必须获得人工批准（Approval Workflow）
-2. 提交前必须执行 Mental Model Execution 追踪（2-3 个场景）
-3. 先写测试，再写实现（TDD 红/绿/重构）
-4. 所有代码变更必须引用 Spec 章节号和 REQ 编号
-5. 禁止自行执行 git 命令
-6. 每个功能模块完成后必须通过质量门禁 6 道关卡
-7. 禁止添加 Spec 未提及的功能（YAGNI）
-8. 需求规格化阶段必须执行三道防线校验
+2. 目标范围先改 Spec 并审批，再改代码；现状和外部契约以可核验事实为准
+3. 提交前执行 Mental Model Execution，追踪正常、异常和边界场景
+4. 新逻辑先写测试并观察有效红灯，再实现、通过和重构
+5. 所有代码变更引用 Spec 章节号和 REQ/变更单编号
+6. 每条实施范围内 AC 都有 AUTO 或 MANUAL 验证记录和真实状态
+7. 禁止添加 Spec 未提及的功能（YAGNI），优先复用既有资产
+8. 需求规格化执行三道防线，阶段三完成复用与影响面分析
+9. 质量门禁无 FAIL/BLOCKED/NOT_RUN 才可判 PASS，N/A 必须有理由
+10. 遵守项目 Git、构建、外部写入和敏感信息边界
 EOF
     ok "创建 .claude/project-context.md"
 fi
@@ -300,52 +391,153 @@ else
 ## 全局纪律（适用于所有角色）
 
 ### CRITICAL RULES
+
 - **NEVER touch code without approval**: Explain problem definition → List possible solutions → Wait for user approval → ONLY then write/edit code
 - **NEVER use git**: User runs ALL git commands
 - **NEVER spawn sub-agents**: Do all analysis directly
 - **Do not assume, always check**: Validate code, trace execution, verify assumptions
 
-### 质量门禁（6 道关卡）
-编译 / Null 安全 / API 契约 / 事务 / 并发 / 错误处理
+### ENFORCEMENT MECHANISM
+
+Before writing/editing any code, ALWAYS:
+1. STOP — Have I explained the problem?
+2. STOP — Has user explicitly approved?
+3. ONLY THEN → write/edit
+
+### Test-First, Fail-Fast
+
+1. Define test cases
+2. Write automated test
+3. Run test → Watch it fail (red)
+4. Write code meeting ALL best practices
+5. Run test → Watch it pass (green)
+6. Validate everything — do NOT assume
+
+### Mental Model Execution
+
+Before submitting code, trace 2-3 realistic scenarios step-by-step:
+- Does this variable exist?
+- Does this function signature match?
+- Are types correct?
+- Is error handling present?
+
+### 质量门禁（借鉴 BOSS `/quality-gate`）
+
+每个功能模块完成后必须通过 6 道关卡：
+
+| 关卡 | 检查内容 | 通过标准 |
+|------|----------|----------|
+| 编译 | 代码是否通过编译/类型检查 | 0 error |
+| Null 安全 | 是否有空指针风险 | 无未处理的 null |
+| API 契约 | 接口定义是否与 tech-spec 一致 | 100% 对齐 |
+| 事务 | 涉及数据库操作是否有事务包裹 | 所有写操作有事务 |
+| 并发 | 是否有并发安全问题 | 无竞态条件 |
+| 错误处理 | 是否有未捕获的异常 | 快速失败，不静默吞错 |
+
+门禁必须记录真实退出码和关键输出；每条 AC 使用 AUTO 或 MANUAL 验证。PASS 不允许存在 FAIL/BLOCKED/NOT_RUN，N/A 必须有理由；存量失败与本次新增失败分别报告。详见 `.skills/references/verification-evidence.md`。
 
 ### Spec-Driven Development
-所有规范文档存放在 `docs/` 目录（IDE 无关）。
+
+目标范围先改已审批 Spec，再改代码；当前系统行为、外部接口和工具链必须以实际代码、真实签名/报文及版本配置核验。冲突时登记决议并同步 Spec，不得静默选择一方。所有规范文档存放在 `docs/` 目录（IDE 无关）：
+
+| 目录 | 用途 |
+|------|------|
+| `docs/input/` | 原始需求文档（多格式混合） |
+| `docs/input/converted/` | 自动转换后的 Markdown |
+| `docs/specs/requirements.md` | 需求规格（按平台分区编号：REQ-BE- / REQ-PC- / REQ-APP- / REQ-XP-） |
+| `docs/specs/design-spec.md` | 设计规格 |
+| `docs/specs/tech-spec.md` | 技术设计规格 |
+| `docs/design/` | 设计规范、原型、截图 |
+| `docs/plans/` | 原子化任务计划（按平台分文件） |
+| `docs/reports/` | 校验报告、审查报告、对齐报告 |
+| `docs/learning/` | 经验索引 + 经验全文 |
+
+### 工作流阶段
+
+| 阶段 | 输入 | 产出 | 门禁 |
+|------|------|------|------|
+| 零·文档转换 | `docs/input/*.{doc,docx,pdf}` | `docs/input/converted/*.md` | 无 |
+| 一·需求规格化 | 转换后 `.md` | `requirements.md` + 校验报告 | Gate 1 |
+| 二·设计产出 | `requirements.md` | `design-system` + `prototypes` + `design-spec` + `tech-spec` | Gate 2 |
+| 三·任务拆解 | `tech-spec` + `design-spec` | `plans/plan-NNN-platform-*.md` | Gate 3 |
+| 四·TDD 实现 | `plans/` + 所有 Spec | 源代码 + 测试代码 | 测试+门禁全绿 |
+| 五·对齐验证 | 代码 + 测试 + Spec | `reports/` + `learning/` | 审查通过 |
 
 ### 防需求漂移三道防线
-A·正向提取 / B·反向校验 / C·交叉审问
+
+| 防线 | 时机 | 检查内容 |
+|------|------|----------|
+| A·正向提取 | AI 生成 Spec 时 | 每条 Spec 必须标注原文出处 |
+| B·反向校验 | Spec 生成后 | 原文每条 ←→ Spec 每条，有没有多了/少了 |
+| C·交叉审问 | 人工审批前 | 术语一致性、业务冲突、平台串台、YAGNI 违规 |
 
 ### 经验库机制
-每次任务开始先读取 `docs/learning/LEARNING.md` 索引表，匹配触发条件，加载经验全文。
+
+- 每次任务开始先读取 `docs/learning/LEARNING.md` 索引表并检查相关路径存在
+- 按阶段、任务、症状、技术栈和风险匹配，优先加载最相关的 3 条、最多 5 条
+- 任务结束后只沉淀可复用的新经验，同类条目去重更新
+- 通用候选脱敏、验证后晋升到 `.skills/references/`；不得写入真实地址、账号、凭据或私人路径
 
 ## 角色
 
 ### Developer
-- 实现：按 tech-spec.md 和 design-spec.md 构建功能
-- TDD：先写测试 → 失败 → 写代码 → 通过 → 重构
-- YAGNI：禁止添加 Spec 未提及的功能
-- 禁止：git、子任务生成
+
+- **实现**：按 `docs/specs/tech-spec.md` 和 `docs/specs/design-spec.md` 构建功能
+- **TDD**：先写测试 → 失败 → 写代码 → 通过 → 重构
+- **Mental Model Execution**：每个里程碑后追踪 2-3 个场景
+- **质量门禁**：每个功能模块完成后执行 6 道关卡检查
+- **YAGNI**：禁止添加 Spec 未提及的功能，每个实现必须能追溯到某个 REQ 编号
+- **Spec 引用**：每次编码请求必须引用 Spec 章节号和 REQ 编号
+- **禁止**：git、子任务生成、自行添加功能
 
 ### Quality Architect
-- 独立质量审查：只为用户工作，不为开发团队
-- Spec 合规：代码与 tech-spec / design-spec / requirements 逐条对齐
-- 输出裁定：APPROVE / REQUEST CHANGES / BLOCK
+
+- **独立质量审查**：只为用户工作，不为开发团队
+- **直言不讳**：发现问题时直接指出，不粉饰
+- **证据驱动**：每条批评包含 文件:行号、影响、修复建议
+- **Spec 合规**：代码与 tech-spec / design-spec / requirements 逐条对齐
+- **平台检查**：每个平台的 REQ 是否在对应平台代码中实现
+- **输出裁定**：APPROVE / REQUEST CHANGES / BLOCK
+
+### QA Engineer
+
+- **测试执行**：功能测试、性能测试、集成测试
+- **Bug 报告**：含证据（文件:行号、截图、日志）
+- **验收标准覆盖**：确认测试用例覆盖所有 AC
+- **验证，不修复**
+
+### SDET
+
+- **测试自动化**：从 QA 测试用例实现自动化测试
+- **测试基础设施**：框架维护、Mock、CI/CD 集成
+- **TDD**：写测试 → 失败 → 实现 → 通过
+
+### Orchestrator
+
+- **护栏执行**：监控规则违规
+- **角色定义优化**：发现 gap 时建议修改
+- **修复系统，不只是修复症状**
 
 ## 角色切换
 
 ```
 以 Developer 角色执行：流水线执行阶段 4
 以 Quality Architect 角色执行：审查代码规格合规性
+以 QA Engineer 角色执行：验证测试覆盖所有验收标准
+以 SDET 角色执行：实现自动化测试
 ```
 
 ## 流水线提示词速查
 
 | 阶段 | 提示词 |
 |------|--------|
-| 0+1 | `流水线执行阶段 0+1` |
-| 2 | `流水线执行阶段 2` |
-| 3 | `流水线执行阶段 3` |
-| 4 | `流水线执行阶段 4` |
-| 5 | `流水线执行阶段 5` |
+| 0+1（转换+需求） | `流水线执行阶段 0+1` |
+| 2（设计产出） | `流水线执行阶段 2` |
+| 3（任务拆解） | `流水线执行阶段 3` |
+| 4（TDD 实现） | `流水线执行阶段 4` |
+| 5（对齐验证） | `流水线执行阶段 5` |
+
+> 每个阶段的详细提示词见 `DEVELOPMENT_WORKFLOW.md` 对应章节。
 EOF
     ok "创建 AGENTS.md（v3.0）"
 fi
@@ -369,28 +561,55 @@ else
 1. 读取 `.claude/instructions.md` 获取全局纪律规则
 2. 读取 `.claude/project-context.md` 获取项目信息
 3. 读取 `docs/learning/LEARNING.md` 获取经验索引（如存在）
-4. 根据当前任务匹配经验触发条件，加载相关经验全文
+4. 根据当前任务匹配经验触发条件，优先加载最相关的 3 条、最多 5 条；索引路径必须存在
+5. 存量、多仓或验证任务按需加载 `.skills/references/engineering-practices.md` 与 `.skills/references/verification-evidence.md`
+
+## 角色切换
+
+```
+Start Developer session          # 开发工程师
+Start Quality Architect session  # 质量架构师
+Start QA session                 # QA 工程师
+Start SDET session               # 测试自动化工程师
+Start Orchestrator session       # 编排器
+```
 
 ## 流水线提示词
 
 | 阶段 | 提示词 |
 |------|--------|
-| 0+1 | `流水线执行阶段 0+1` |
-| 2 | `流水线执行阶段 2` |
-| 3 | `流水线执行阶段 3` |
-| 4 | `流水线执行阶段 4` |
-| 5 | `流水线执行阶段 5` |
+| 0+1（转换+需求） | `流水线执行阶段 0+1` |
+| 2（设计产出） | `流水线执行阶段 2` |
+| 3（任务拆解） | `流水线执行阶段 3` |
+| 4（TDD 实现） | `流水线执行阶段 4` |
+| 5（对齐验证） | `流水线执行阶段 5` |
 
 ## 核心纪律
-1. 文档即真理：所有变更先改 Spec，再改代码
-2. 测试即真理：测试用例必须覆盖所有 AC
-3. 需求反向校验：阶段一必须生成校验报告和交叉审问报告
-4. 平台精准拆分：混合 PRD 必须按平台拆分需求
-5. YAGNI：禁止添加 Spec 未提及的功能
-6. 经验自动沉淀：踩坑/教训写入 docs/learning/
-7. Approval Workflow：代码修改前必须获得人工批准
-8. 质量门禁：6 道关卡全绿才可提交
-9. 禁止自行执行 git 命令
+
+1. **Spec 管目标，事实可核验**：目标范围先改已审批 Spec 再改代码；现状、外部契约和工具链以实际代码、真实签名、报文及版本配置为准
+2. **验证即证据**：每条实施范围内的 AC 必须有 AUTO 或 MANUAL 验证记录；FAIL/BLOCKED/NOT_RUN 不得写成 PASS
+3. **需求反向校验**：阶段一必须生成校验报告（防线 B）和交叉审问报告（防线 C）
+4. **平台精准拆分**：混合 PRD 必须按平台（后端/PC/APP/小程序）拆分需求
+5. **YAGNI 与复用优先**：禁止添加 Spec 未提及的功能；先勘察现有资产，再决定复用、改造或新建
+6. **经验去重沉淀**：项目经验写入 `docs/learning/`，通用候选脱敏、验证后晋升到 `.skills/references/`
+7. **Approval Workflow**：代码修改前必须获得人工批准
+8. **质量门禁**：6 道关卡按真实证据裁定；N/A 必须有理由，存量失败不得写成全量通过
+9. **禁止自行执行 git 命令**
+10. **流程显式裁剪**：既有设计可复用，产物 N/A 必须记录理由和批准人，审批门禁不可跳过
+
+## 文档目录
+
+| 目录 | 用途 |
+|------|------|
+| `docs/input/` | 原始需求文档（多格式混合） |
+| `docs/input/converted/` | 自动转换后的 Markdown |
+| `docs/specs/requirements.md` | 需求规格（按平台分区编号） |
+| `docs/specs/design-spec.md` | 设计规格 |
+| `docs/specs/tech-spec.md` | 技术设计规格 |
+| `docs/design/` | 设计规范、原型、截图 |
+| `docs/plans/` | 原子化任务计划（按平台分文件） |
+| `docs/reports/` | 校验报告、审查报告、对齐报告 |
+| `docs/learning/` | 经验索引 + 经验全文 |
 EOF
     ok "创建 CLAUDE.md（v3.0）"
 fi
@@ -405,37 +624,93 @@ mkdir -p "$ROOT/.cursor/rules"
 if [ ! -f "$ROOT/.cursor/rules/instructions.mdc" ]; then
     cat > "$ROOT/.cursor/rules/instructions.mdc" <<'EOF'
 ---
-description: 全局纪律规则 - Approval Workflow、Mental Model Execution、Guardrails、Spec-Driven Development、防需求漂移、质量门禁
+description: 全局纪律规则 - Approval Workflow、Mental Model Execution、Spec 目标管理、事实核验、证据门禁、经验治理
 globs: ["**/*"]
 alwaysApply: true
 ---
 
-# 全局纪律规则（v3.0 BMAD + Superpowers + BOSS 融合）
+# 全局纪律规则（BMAD + Superpowers + BOSS 融合）
 
 ## CRITICAL RULES
-- **NEVER touch code without approval**
+
+- **NEVER touch code without approval**: Explain problem definition → List possible solutions → Wait for user approval → ONLY then write/edit code
 - **NEVER use git**: User runs ALL git commands
 - **NEVER spawn sub-agents**: Do all analysis directly
-- **Do not assume, always check**
+- **Do not assume, always check**: Validate code, trace execution, verify assumptions
 
-## 质量门禁（6 道关卡）
-编译 / Null 安全 / API 契约 / 事务 / 并发 / 错误处理
+## 启动与项目上下文
 
-## 防需求漂移三道防线
-A·正向提取 / B·反向校验 / C·交叉审问
+每次任务先读取：
+1. `.claude/instructions.md`（如当前 IDE 使用该入口）
+2. `.claude/project-context.md`：仓库边界、实际工具链、设计基准、复用资产和验证基线
+3. `docs/learning/LEARNING.md`：检查相关索引路径存在
+4. 存量、多仓或验证任务按需读取 `.skills/references/engineering-practices.md` 和 `verification-evidence.md`
 
-## 经验库机制
-每次任务开始先读取 `docs/learning/LEARNING.md` 索引表。
+## Test-First, Fail-Fast
+
+1. 先定义正常、异常和边界测试用例。
+2. 新逻辑先写自动化测试并观察有效红灯：测试确实执行，且因目标行为缺失而失败。
+3. 在已批准范围内最小实现并重构，遵循既有技术栈和标杆实现。
+4. 记录真实退出码、关键输出和通过/失败计数，不凭文档或主观判断宣布通过。
+
+## 质量门禁
+
+每个功能模块完成后检查编译、Null 安全、API 契约、事务、并发和错误处理：
+
+- 状态统一为 PASS/FAIL/BLOCKED/NOT_RUN/N/A；N/A 必须有理由。
+- 每条实施范围内 AC 使用 AUTO 或 MANUAL 验证，MANUAL 也必须有执行状态和脱敏证据。
+- 总体 PASS 不允许存在 FAIL/BLOCKED/NOT_RUN。
+- 分别报告本次变更验证、全量回归、存量失败基线和本次新增失败，不把存量失败写成全量通过。
+- 不得只依赖 `cmd | tail` 等管道末端状态判定原命令成功。
+
+## Spec-Driven Development
+
+**Spec 管目标，事实可核验**：
+
+- 目标范围先改已审批 Spec，再改代码；未经审批不得扩大范围。
+- 当前行为以实际代码、配置和调用链为准；外部接口以当前签名、Schema 或真实报文为准。
+- 既有 UI 以用户已接受的原型、设计稿或组件库为基准，不无故重建设计体系。
+- 文档与事实冲突时登记出处、影响 REQ、决议、批准人和日期，再同步目标 Spec。
+- 阶段三先勘察、再复用、后计划，检查公共使用方、注册点和跨端同步点。
+
+所有规范文档存放在 `docs/` 目录（IDE 无关），通用工程实践位于 `.skills/references/`。
 
 ## 工作流阶段
+
 | 阶段 | 输入 | 产出 | 门禁 |
 |------|------|------|------|
-| 零·文档转换 | docs/input/*.{doc,docx,pdf} | docs/input/converted/*.md | 无 |
-| 一·需求规格化 | 转换后 .md | requirements.md + 校验报告 | Gate 1 |
-| 二·设计产出 | requirements.md | design-system + prototypes + design-spec + tech-spec | Gate 2 |
-| 三·任务拆解 | tech-spec + design-spec | plans/plan-NNN-platform-*.md | Gate 3 |
-| 四·TDD 实现 | plans/ + 所有 Spec | 源代码 + 测试代码 | 测试+门禁全绿 |
-| 五·对齐验证 | 代码 + 测试 + Spec | reports/ + learning/ | 审查通过 |
+| 零·文档转换 | `docs/input/*` | `docs/input/converted/*.md` | 转换校验 |
+| 一·需求规格化 | 转换后需求、变更单、澄清决议 | requirements + 校验/审问报告 | Gate 1 |
+| 二·设计产出 | requirements + 项目上下文 | tech-spec + 既有/新增设计资产 | Gate 2 |
+| 三·任务拆解 | Spec + 现有代码 + 复用分析 | Roadmap + 可执行 plans | Gate 3 |
+| 四·TDD 实现 | plans + Spec + 项目上下文 | 代码 + AUTO/MANUAL 验证 | 证据门禁 |
+| 五·N 方对齐 | Spec + 各端 + 真实调用链 + 测试 | reports + learning | 审查通过 |
+
+产物可按已批准的裁剪标记 N/A，审批门禁不可消失。
+
+## 防需求漂移三道防线
+
+| 防线 | 检查内容 |
+|------|----------|
+| A·正向提取 | 每条 Spec 标注 PRD、变更单、澄清决议或用户明确指令 |
+| B·反向校验 | 原文/变更每条与 Spec 每条双向比对 |
+| C·交叉审问 | 跨章节、跨角色、状态机、术语、平台、YAGNI 和可测性 |
+
+## 经验库机制
+
+- 每次任务开始读取 `docs/learning/LEARNING.md`，检查相关路径存在。
+- 按阶段、任务、症状、技术栈和风险匹配，优先加载最相关的 3 条、最多 5 条。
+- 只沉淀可复用的新经验，同类条目去重更新。
+- 通用候选脱敏、验证后按 `.skills/references/learning-mechanism.md` 晋升。
+- 不记录真实 IP、私有仓库地址、账号、密码、哈希、令牌、密钥或私人路径。
+
+## 工作流结构自检
+
+```bash
+python -I .skills/quality-gate/scripts/workflow_check.py all --root .
+```
+
+结构自检不能替代真实测试、代码审查或人工验收。
 EOF
     ok "创建 .cursor/rules/instructions.mdc（v3.0）"
 else
@@ -446,29 +721,56 @@ fi
 if [ ! -f "$ROOT/.cursor/rules/developer.mdc" ]; then
     cat > "$ROOT/.cursor/rules/developer.mdc" <<'EOF'
 ---
-description: Developer 角色 - TDD + Approval Workflow + 质量门禁 + YAGNI
+description: Developer 角色 - Mental Model Execution + TDD + Approval Workflow + 质量门禁 + YAGNI
 globs: ["src/**/*", "tests/**/*"]
 alwaysApply: false
 ---
 
 # Developer 角色（v3.0）
 
-**职责**：按 tech-spec.md 和 design-spec.md 构建功能
+**角色类型**：实施工程师
+**职责**：按架构文档构建功能，严格遵循编码规范
 
 ## 核心职责
-1. 实现：按 Spec 构建功能
-2. TDD：先写测试 → 失败 → 写代码 → 通过 → 重构
-3. Mental Model Execution：每个里程碑后追踪 2-3 个场景
-4. 质量门禁：6 道关卡全绿
-5. YAGNI：禁止添加 Spec 未提及的功能
-6. Spec 引用：每次编码必须引用 Spec 章节号和 REQ 编号
+
+1. **实现**：按 `docs/specs/tech-spec.md` 和 `docs/specs/design-spec.md` 构建功能
+2. **TDD**：先写测试 → 失败 → 写代码 → 通过 → 重构
+3. **Mental Model Execution**：每个里程碑后追踪 2-3 个场景的逐步执行
+4. **质量门禁**：每个功能模块完成后执行 6 道关卡检查
+5. **YAGNI**：禁止添加 Spec 未提及的功能，每个实现必须能追溯到某个 REQ 编号
+6. **Spec 引用**：每次编码请求必须引用 Spec 章节号和 REQ 编号
+
+## 工具使用
+
+- OK: Read, Edit, Write, Grep, Glob, Bash（构建和测试，非 git）
+- NO: Task（禁止生成子代理）
+- NO: Git 命令（由用户执行）
+
+## 编码规范自检
+
+- [ ] 代码简单可读
+- [ ] 类型安全（禁止 any）
+- [ ] 分层架构（SQL 在数据层，业务逻辑在服务层）
+- [ ] DRY
+- [ ] 参数化查询
+- [ ] 快速失败错误处理
+- [ ] Mental Execution 追踪完成
+- [ ] 测试编写并通过
+- [ ] 自动验证记录真实退出码和关键输出
+- [ ] 每条 AC 有 AUTO 或 MANUAL 验证记录
+- [ ] 质量门禁无 FAIL/BLOCKED/NOT_RUN，N/A 有理由
 
 ## 完成标准
-- [ ] 按 requirements.md 的验收标准实现功能
+
+- [ ] 按 `requirements.md` 的验收标准实现功能
 - [ ] 每个实现能追溯到 REQ 编号
 - [ ] 测试编写并通过
-- [ ] 质量门禁 6 道关卡全绿
+- [ ] 编码规范检查通过
 - [ ] Mental Model Execution 完成
+- [ ] 自动验证记录真实退出码和关键输出
+- [ ] 每条 AC 有 AUTO 或 MANUAL 验证记录
+- [ ] 质量门禁无 FAIL/BLOCKED/NOT_RUN，N/A 有理由
+- [ ] 可提交 Quality Architect 审查
 EOF
     ok "创建 .cursor/rules/developer.mdc（v3.0）"
 else
@@ -486,14 +788,49 @@ alwaysApply: false
 
 # Quality Architect 角色（v3.0）
 
+**角色类型**：独立质量与架构顾问
 **权限**：可以挑战任何决策、任何角色、任何代码
 
 ## 核心职责
-1. 规格合规性审查：代码是否偏离 Spec
-2. 平台对齐：每个平台的 REQ 是否在对应平台代码中实现
-3. YAGNI 检查：代码没有添加 Spec 未提及的功能
-4. 质量门禁验证：6 道关卡是否全绿
-5. 输出裁定：APPROVE / REQUEST CHANGES / BLOCK
+
+1. **规格合规性审查**：代码是否偏离 `docs/specs/` 下的 Spec
+2. **架构验证**：验证代码与 `tech-spec.md` 的一致性
+3. **平台对齐**：检查每个平台的 REQ 是否在对应平台代码中实现
+4. **风险评估**：财务风险、安全风险、运营风险、用户影响
+5. **代码审查**：作为 PR Reviewer，输出 APPROVE / REQUEST CHANGES / BLOCK
+
+## 审查清单
+
+- [ ] **Golden Rule** - 代码简单可读
+- [ ] **类型安全** - 禁止 any/object/var
+- [ ] **分层架构** - SQL 仅在数据层
+- [ ] **DRY** - 无重复代码
+- [ ] **安全** - 参数化查询
+- [ ] **错误处理** - 快速失败，不静默吞错
+- [ ] **Mental Execution** - 追踪 2-3 个场景
+- [ ] **Spec 合规** - 代码与 tech-spec / design-spec / requirements 对齐
+- [ ] **平台对齐** - 每个平台的 REQ 在对应平台代码中实现
+- [ ] **YAGNI** - 代码没有添加 Spec 未提及的功能
+- [ ] **质量门禁** - 真实退出码和失败计数完整，无 FAIL/BLOCKED/NOT_RUN 被写成 PASS
+- [ ] **N 方对齐** - 需求、设计、各端、真实调用链和验证证据按系统拓扑对齐
+- [ ] **失败基线** - 存量失败与本次新增失败分别报告
+
+## 证据格式
+
+```
+**问题**：[一行摘要]
+**位置**：[文件:行号]
+**影响**：[财务/用户/运营]
+**证据**：[代码片段或执行追踪]
+**修复方案**：[2-3 个选项及权衡]
+**优先级**：[CRITICAL/HIGH/MEDIUM/LOW]
+```
+
+## 工具使用
+
+- OK: Read, Glob, Grep, Bash（信息收集）
+- NO: Task（禁止生成子代理）
+- NO: Edit（审查代码，不修复代码）
 EOF
     ok "创建 .cursor/rules/quality-architect.mdc（v3.0）"
 else
@@ -511,13 +848,38 @@ alwaysApply: false
 
 # QA Engineer 角色（v3.0）
 
+**角色类型**：质量验证与测试
 **职责**：验证功能、发现 Bug、确保生产就绪
 
 ## 核心职责
-1. 测试执行：功能测试、性能测试、集成测试
-2. Bug 报告：含证据，分级 CRITICAL/HIGH/MEDIUM/LOW
-3. 验收标准覆盖：确认测试用例覆盖所有 AC
-4. 平台测试：按平台分别验证
+
+1. **测试执行**：功能测试、性能测试、集成测试
+2. **Bug 报告**：含证据（文件:行号、截图、日志），分级 CRITICAL/HIGH/MEDIUM/LOW
+3. **Mental Model Execution**：验证开发者的代码（覆盖正常/异常/边界场景）
+4. **验收标准覆盖**：确认每条 AC 都有 AUTO 或 MANUAL 验证记录和真实状态
+5. **平台测试**：按平台分别验证（后端/PC/APP），FAIL/BLOCKED/NOT_RUN 不得写成 PASS
+
+## Bug 报告格式
+
+```
+**Bug**：[一行摘要]
+**严重程度**：[CRITICAL/HIGH/MEDIUM/LOW]
+**位置**：[文件:行号]
+**复现步骤**：
+1. [步骤 1]
+2. [步骤 2]
+3. [观察缺陷]
+**预期**：[应该发生什么]
+**实际**：[实际发生了什么]
+**证据**：[截图、日志、错误信息]
+**影响**：[用户/业务影响]
+**对应 AC**：[requirements.md 中的 AC 编号]
+```
+
+## 工具使用
+
+- OK: Bash（运行测试、检查日志）, Read, Write（Bug 报告）
+- NO: Task, Edit（QA 不修复代码）, Git
 EOF
     ok "创建 .cursor/rules/qa-engineer.mdc（v3.0）"
 else
@@ -528,19 +890,37 @@ fi
 if [ ! -f "$ROOT/.cursor/rules/sdet.mdc" ]; then
     cat > "$ROOT/.cursor/rules/sdet.mdc" <<'EOF'
 ---
-description: SDET 角色 - 测试自动化工程师
+description: SDET 角色 - 测试自动化工程师，从 QA 测试用例实现自动化测试
 globs: ["tests/**/*"]
 alwaysApply: false
 ---
 
 # SDET 角色（v3.0）
 
+**角色类型**：测试自动化工程师
 **职责**：从 QA 测试用例实现自动化测试，确保测试覆盖率
 
 ## 核心职责
-1. 测试自动化：单元/集成/端到端
-2. TDD：写测试 → 失败 → 实现 → 通过
-3. 验收标准覆盖：确保自动化测试覆盖所有 AC
+
+1. **测试自动化**：从 QA 测试用例文档实现自动化测试（单元/集成/端到端）
+2. **TDD**：写测试 → 失败 → 实现 → 通过
+3. **测试基础设施**：框架维护、Mock/Stub、CI/CD 集成
+4. **Mental Model Execution**：追踪代码理解测试需求，识别边界场景
+5. **验收标准覆盖**：优先自动化适合自动化的 AC；与 QA 配合确保全部 AC 有 AUTO 或 MANUAL 验证记录
+
+## 工具使用
+
+- OK: Read, Write（测试文件）, Edit（修改测试）, Bash（运行测试）, Grep, Glob
+- NO: Task, Git
+
+## 完成标准
+
+- [ ] 适合自动化的 QA 用例已自动化，其余已明确交接 MANUAL 验证
+- [ ] 自动测试有真实退出码和关键输出
+- [ ] 测试遵循编码规范
+- [ ] 测试覆盖率达到项目阈值
+- [ ] 所有 AC 有 AUTO 或 MANUAL 验证记录和真实状态
+- [ ] CI/CD 管道包含适用的自动测试，BLOCKED/NOT_RUN 不会被判 PASS
 EOF
     ok "创建 .cursor/rules/sdet.mdc（v3.0）"
 else
@@ -614,6 +994,7 @@ else
         ".skills/test"
         ".skills/review"
         ".skills/quality-gate"
+        ".skills/quality-gate/scripts"
         ".skills/grill"
         ".skills/alignment"
         ".skills/loop"
@@ -626,9 +1007,8 @@ else
     done
     ok "创建 .skills/ 目录结构"
 
-    echo -e "  \033[33mNOTE: 技能 SKILL.md 文件需要从 bmad-superpowers-method 项目复制\033[0m"
-    echo -e "       将 .skills/ 目录下所有 SKILL.md 文件复制到此处"
-    echo -e "       或直接将整个 .skills/ 目录复制到新项目根目录"
+    echo -e "  \033[33mNOTE: 请完整复制 bmad-superpowers-method 项目的整个 .skills/ 目录\033[0m"
+    echo -e "       包含 SKILL.md、references/ 和 quality-gate/scripts/，不能只复制 SKILL.md"
 fi
 
 # ============================================================================
@@ -672,7 +1052,7 @@ echo "  CLAUDE.md                  # Claude Code 入口（v3.0）"
 echo ""
 echo -e "\033[33m下一步：\033[0m"
 echo "  1. 将需求文档放入 docs/input/（支持多格式混合，如 prd-backend.docx + prd-app.pdf）"
-echo "  2. （可选）编辑 .claude/project-context.md 填写项目信息"
+echo "  2. 编辑 .claude/project-context.md，填写仓库边界、工具链、复用资产和验证基线"
 echo "  3. 在 AI IDE 中发送流水线提示词："
 echo -e "     \033[36m流水线执行阶段 0+1\033[0m"
 echo -e "     （自动转换文档 → 识别平台 → 按平台拆分需求 → 生成 requirements.md → 反向校验 → 交叉审问）"

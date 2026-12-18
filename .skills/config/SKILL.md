@@ -70,6 +70,5 @@ API_PORT=3000
 
 ## 与经验库联动
 
-- 读取 `docs/learning/LEARNING.md` 索引表
-- 匹配"配置"触发条件
-- 如有新经验，追加到 LEARNING.md 并写入 `docs/learning/entries/`
+- 读取 `docs/learning/LEARNING.md`，确认相关路径存在，优先加载最相关的 3 条、最多 5 条
+- 有可复用的新经验时去重更新；通用候选脱敏、验证后按 `../references/learning-mechanism.md` 晋升

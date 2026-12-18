@@ -89,9 +89,8 @@ anydoc（首选） → pandoc（降级1） → mammoth/markitdown/pymupdf（降�
 
 ## 与经验库联动
 
-- 读取 `docs/learning/LEARNING.md` 索引表
-- 匹配"文档转换"触发条件
-- 如转换中发现常见问题（如乱码、图片丢失），追加到 LEARNING.md
+- 读取 `docs/learning/LEARNING.md`，确认相关路径存在，优先加载最相关的 3 条、最多 5 条
+- 转换中发现可复用问题时去重更新项目经验；通用候选脱敏、验证后按 `../references/learning-mechanism.md` 晋升
 
 ## 完成后
 

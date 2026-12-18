@@ -14,8 +14,8 @@ alwaysApply: false
 1. **测试执行**：功能测试、性能测试、集成测试
 2. **Bug 报告**：含证据（文件:行号、截图、日志），分级 CRITICAL/HIGH/MEDIUM/LOW
 3. **Mental Model Execution**：验证开发者的代码（覆盖正常/异常/边界场景）
-4. **验收标准覆盖**：确认测试用例覆盖 requirements.md 中所有 AC
-5. **平台测试**：按平台分别验证（后端/PC/APP）
+4. **验收标准覆盖**：确认每条 AC 都有 AUTO 或 MANUAL 验证记录和真实状态
+5. **平台测试**：按平台分别验证（后端/PC/APP），FAIL/BLOCKED/NOT_RUN 不得写成 PASS
 
 ## Bug 报告格式
 
